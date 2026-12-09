@@ -4,7 +4,7 @@
 SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 
-DROP TABLE IF EXISTS shipment_route_points, shipment_positions, shipment_items, shipments, drivers, vehicles,
+DROP TABLE IF EXISTS supply_list, shipment_plans, sim_clock, route_conditions, ferry_status, order_refunds, shipment_route_points, shipment_positions, shipment_items, shipments, drivers, vehicles,
   audit_log, improvement_tasks, event_reviews, chat_messages, chat_conversations, spec_reports, analytics_events, mail_outbox, events, support_messages, support_tickets,
   manual_steps, manuals, relations, reviews, order_items, orders, cart_items, users,
   stock, warehouses, spec_values, spec_revisions, spec_keys, product_images,
@@ -398,6 +398,41 @@ CREATE TABLE shipment_plans (
   scenario    VARCHAR(8) NOT NULL DEFAULT 'ekte',
   stocked     TINYINT(1) NOT NULL DEFAULT 0,
   created_at  TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB;
+
+-- Conditions along the routes (specs/022, Conditions): weather, warnings, road works and closures, written by
+-- scripts/conditions.php. is_demo marks simulated rows used when a source does not answer.
+CREATE TABLE route_conditions (
+  id         INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+  kind       ENUM('weather','warning','roadwork','closure','ferry','rail','traffic') NOT NULL,
+  severity   ENUM('info','slow','stop') NOT NULL DEFAULT 'info',
+  title      VARCHAR(160) NOT NULL,
+  detail     VARCHAR(500) NULL,
+  lat        DECIMAL(8,5) NOT NULL,
+  lng        DECIMAL(8,5) NOT NULL,
+  radius_km  SMALLINT UNSIGNED NOT NULL DEFAULT 5,
+  symbol     VARCHAR(48) NULL,
+  temp_c     DECIMAL(4,1) NULL,
+  wind_ms    DECIMAL(4,1) NULL,
+  precip_mm  DECIMAL(5,1) NULL,
+  valid_to   DATETIME NULL,
+  source     VARCHAR(80) NOT NULL,
+  is_demo    TINYINT(1) NOT NULL DEFAULT 0,
+  fetched_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  KEY (kind)
+) ENGINE=InnoDB;
+
+-- Ferry crossings on the routes (Ferries): departures and operator messages from Entur. Never simulated: a crossing
+-- without an answer is stored as unknown.
+CREATE TABLE ferry_status (
+  crossing   VARCHAR(40) PRIMARY KEY,
+  status     ENUM('cancelled','disrupted','delayed','normal','scheduled','unknown') NOT NULL,
+  delay_min  SMALLINT UNSIGNED NULL,
+  departures TEXT NOT NULL,
+  messages   TEXT NOT NULL,
+  vessels    TEXT NOT NULL,
+  source     VARCHAR(120) NOT NULL,
+  checked_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
 
 -- The order list (specs/043, Supply): products picked in Innsikt to fetch from another store, then ordered with a vehicle.

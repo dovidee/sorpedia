@@ -80,21 +80,34 @@ final class WooSync
         $delivery = substr($headers['x-wc-webhook-delivery-id'] ?? '', 0, 64);
         $pdo = db();
         self::ensure($pdo);
-        if ($delivery !== '') {
-            $st = $pdo->prepare('SELECT outcome FROM integration_deliveries WHERE delivery_id = ?');
-            $st->execute([$delivery]);
-            if ($seen = $st->fetchColumn()) {
-                return [200, ['ok' => true, 'duplicate' => true, 'outcome' => $seen]];
-            }
-        }
         $p = json_decode($raw, true);
         if (!is_array($p)) {
             return [400, ['ok' => false, 'error' => 'Body is not JSON.']];
         }
-        $outcome = in_array($topic, ['product.created', 'product.updated', 'product.restored'], true) ? self::upsert($p) : 'ignored';
-        if ($delivery !== '') {
-            $pdo->prepare('INSERT IGNORE INTO integration_deliveries (delivery_id, topic, product_id, outcome) VALUES (?, ?, ?, ?)')
-                ->execute([$delivery, $topic, isset($p['id']) ? (int) $p['id'] : null, $outcome]);
+        // The delivery ID is claimed by its primary key in the same transaction as the update. A retry that overlaps the first
+        // request waits on that key and then finds it taken, so an update is applied (and announced) once.
+        $pdo->beginTransaction();
+        try {
+            if ($delivery !== '') {
+                $claim = $pdo->prepare('INSERT IGNORE INTO integration_deliveries (delivery_id, topic, product_id, outcome) VALUES (?, ?, ?, ?)');
+                $claim->execute([$delivery, $topic, isset($p['id']) ? (int) $p['id'] : null, 'mottatt']);
+                if ($claim->rowCount() !== 1) {
+                    $pdo->rollBack();
+                    $st = $pdo->prepare('SELECT outcome FROM integration_deliveries WHERE delivery_id = ?');
+                    $st->execute([$delivery]);
+                    return [200, ['ok' => true, 'duplicate' => true, 'outcome' => $st->fetchColumn()]];
+                }
+            }
+            $outcome = in_array($topic, ['product.created', 'product.updated', 'product.restored'], true) ? self::upsert($p) : 'ignored';
+            if ($delivery !== '') {
+                $pdo->prepare('UPDATE integration_deliveries SET outcome = ? WHERE delivery_id = ?')->execute([$outcome, $delivery]);
+            }
+            $pdo->commit();
+        } catch (\Throwable $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            throw $e;
         }
         return [$outcome === 'invalid' ? 422 : 200, ['ok' => $outcome !== 'invalid', 'topic' => $topic, 'outcome' => $outcome]];
     }
@@ -115,7 +128,9 @@ final class WooSync
         $st = $pdo->prepare('SELECT theme, slug FROM products WHERE id = ?');
         $st->execute([$id]);
         $old = $st->fetch();
-        $theme = $old['theme'] ?? self::theme($p['categories'] ?? []);
+        // The shop owns the categories: a moved product gets the theme of its new category; one moved outside every theme
+        // the guide covers keeps its old theme rather than disappearing
+        $theme = self::theme($p['categories'] ?? []) ?? ($old['theme'] ?? null);
         if ($theme === null) {
             return 'skipped'; // outside the themes the guide covers
         }
@@ -127,11 +142,14 @@ final class WooSync
             $brand = $s['key'] === 'merke' ? $s['text'] : $brand;
         }
         $slug = $old['slug'] ?? self::slug((string) ($p['slug'] ?? $name), $id);
-        $pdo->beginTransaction();
+        $own = !$pdo->inTransaction(); // receive() runs the update inside its delivery claim
+        if ($own) {
+            $pdo->beginTransaction();
+        }
         try {
             $pdo->prepare('INSERT INTO products (id, sku, name, slug, theme, brand, price_ore, regular_ore, short_html, long_html, plain_text, source_url)
                 VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
-                ON DUPLICATE KEY UPDATE sku = VALUES(sku), name = VALUES(name), brand = VALUES(brand), price_ore = VALUES(price_ore),
+                ON DUPLICATE KEY UPDATE sku = VALUES(sku), name = VALUES(name), theme = VALUES(theme), brand = VALUES(brand), price_ore = VALUES(price_ore),
                   regular_ore = VALUES(regular_ore), short_html = VALUES(short_html), long_html = VALUES(long_html),
                   plain_text = VALUES(plain_text), source_url = VALUES(source_url)')
                 ->execute([$id, ($p['sku'] ?? '') !== '' ? (string) $p['sku'] : null, $name, $slug, $theme, $brand, $price,
@@ -139,8 +157,14 @@ final class WooSync
                     Extract::plain($html), $p['permalink'] ?? null]);
             $cat = $pdo->prepare('INSERT IGNORE INTO product_categories (product_id, category_id)
                 SELECT ?, id FROM categories WHERE id = ?');
-            foreach ($p['categories'] ?? [] as $c) {
-                $cat->execute([$id, (int) ($c['id'] ?? 0)]);
+            if (is_array($p['categories'] ?? null)) {
+                // The payload carries the product's whole category list, so links it no longer names are removed
+                $keep = array_values(array_filter(array_map(fn($c) => (int) ($c['id'] ?? 0), $p['categories'])));
+                $pdo->prepare('DELETE FROM product_categories WHERE product_id = ?' . ($keep ? ' AND category_id NOT IN (' . implode(',', $keep) . ')' : ''))
+                    ->execute([$id]);
+                foreach ($keep as $c) {
+                    $cat->execute([$id, $c]);
+                }
             }
             // Machine values are rebuilt; buyer and staff values (and anything from a revision) stay
             $pdo->prepare("DELETE FROM spec_values WHERE product_id = ? AND source IN ('sortre', 'utledet') AND revision_id IS NULL")->execute([$id]);
@@ -150,9 +174,13 @@ final class WooSync
                 $key->execute([$s['key'], $s['label'] ?? $s['key'], $s['unit'] ?? null, $s['num'] !== null ? 'number' : 'text', $theme]);
                 $val->execute([$id, $s['key'], $s['source'] === 'sortre' ? 'verifisert' : 'apen', $s['text'], $s['num'], $s['source'], $s['evidence']]);
             }
-            $pdo->commit();
+            if ($own) {
+                $pdo->commit();
+            }
         } catch (\Throwable $e) {
-            $pdo->rollBack();
+            if ($own) {
+                $pdo->rollBack();
+            }
             throw $e;
         }
         emit('catalog', $old ? 'updated' : 'created', ['product' => $id]);

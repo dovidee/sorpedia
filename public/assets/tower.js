@@ -4,7 +4,7 @@ import * as THREE from 'three';
 
 import { cfg, L, $, esc, reduce, locale, tFmt, dFmt, kr, fillIn, post, vehSrc, getJson, num } from 'tower-lib';
 import { showInsight } from 'tower-insight';
-import { showDesk } from 'tower-desk';
+import { showDesk, refreshDesk } from 'tower-desk';
 import { dock, greet } from 'tower-soren';
 import { showOverview, hideOverview } from 'tower-overview';
 import { createSync, sweep as sweepView } from 'tower-sync';
@@ -2308,6 +2308,7 @@ staffStream.addEventListener('message', () => {
   sseTimer = setTimeout(async () => {
     if (R.active || document.hidden) return;
     await load();
+    if (T.view === 'kundeservice') refreshDesk();
     const pid = $('tw-inspect').dataset.product;
     if (pid && T.view === 'gulv') product(+pid);
   }, 400);

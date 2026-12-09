@@ -174,6 +174,13 @@ function source_badge(string $source, ?string $evidence = null): string
     return '<span class="src src-' . h($source) . '" title="' . h($title) . '">' . h($label) . '</span>';
 }
 
+/** The accessory groups on the product page (specs/047): icon, heading and what the group means, in this order. */
+const FIT_GROUPS = [
+    'passer' => ['check', 'Passer', 'Sør-Tre har dokumentert at disse passer, eller en regel over oppgitte verdier viser det.'],
+    'ukjent' => ['circle-help', 'Ukjent', 'Ingen har sjekket om disse passer. Det betyr ikke at de ikke passer. Spør før du kjøper.'],
+    'ikke' => ['ban', 'Passer ikke', 'Sør-Tre har dokumentert at disse ikke passer.'],
+];
+
 const LEVEL_LABEL = [
     'dokumentert' => 'Dokumentert',
     'regelutledet' => 'Regel',

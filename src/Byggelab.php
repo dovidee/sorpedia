@@ -243,6 +243,54 @@ final class Byggelab
         return $r;
     }
 
+    /**
+     * The accessories of one product for its product page (specs/047), grouped by fit. Candidates are the products
+     * Catalog::relations picks, and for a light source the batteries and chargers of the same brand. The status of each
+     * pair comes from report(), so the product page and Byggelab never disagree. At most four unknown rows.
+     * @return array{passer: list<array>, ukjent: list<array>, ikke: list<array>} cards with 'fit' (status) and 'reason'
+     */
+    public static function accessories(int $id, string $theme, ?string $brand): array
+    {
+        $rel = Catalog::relations($id);
+        $ids = array_merge(array_column($rel['passer'], 'id'), array_column($rel['ikke'], 'id'));
+        if ($theme === 'lys' && $brand && self::lane('lys', self::specs([$id])[$id] ?? []) === 'kilde') {
+            $st = db()->prepare("SELECT id FROM products WHERE theme = 'lys' AND brand = ? AND id <> ? ORDER BY id");
+            $st->execute([$brand, $id]);
+            $same = array_map('intval', $st->fetchAll(PDO::FETCH_COLUMN));
+            $sp = self::specs($same);
+            foreach ($same as $s) {
+                if (self::lane('lys', $sp[$s] ?? []) === 'strom') {
+                    $ids[] = $s;
+                }
+            }
+        }
+        $out = ['passer' => [], 'ukjent' => [], 'ikke' => []];
+        $ids = array_values(array_unique(array_map('intval', array_diff($ids, [$id]))));
+        if (!$ids) {
+            return $out;
+        }
+        $cards = [];
+        foreach (Catalog::cards($ids) as $c) {
+            $cards[(int) $c['id']] = $c;
+        }
+        foreach (self::report($theme, [$id => 1] + array_fill_keys($ids, 1))['links'] as $l) {
+            $other = $l['a'] === $id ? $l['b'] : ($l['b'] === $id ? $l['a'] : null);
+            if ($other === null || !isset($cards[$other])) {
+                continue;
+            }
+            $group = match ($l['status']) {
+                'dokumentert', 'regel' => 'passer',
+                'ikke' => 'ikke',
+                default => 'ukjent',
+            };
+            $out[$group][] = $cards[$other] + ['fit' => $l['status'], 'reason' => $l['reason']];
+        }
+        // Documented before rule within the fitting group; the sort is stable, so the relation order stays
+        usort($out['passer'], fn($x, $y) => ($x['fit'] === 'regel') <=> ($y['fit'] === 'regel'));
+        $out['ukjent'] = array_slice($out['ukjent'], 0, 4);
+        return $out;
+    }
+
     // ---------- Shared parts ----------
 
     /** Effective specification per product and key: Verified if it exists, otherwise Open. */

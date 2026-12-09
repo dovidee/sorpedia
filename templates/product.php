@@ -1,5 +1,5 @@
 <?php
-/** @var array $p @var array $images @var array $specs @var array $stock @var array $rel @var array $reviews
+/** @var array $p @var array $images @var array $specs @var array $stock @var array $rel @var array $fit @var array $reviews
  *  @var bool $verified @var bool $bought @var array $revisions @var array $allKeys */
 $whId = warehouse_id();
 $mine = $stock[$whId] ?? null;
@@ -67,37 +67,71 @@ $missing = array_intersect_key($missing, array_flip($relevant));
     </form>
     <label class="cmp"><input type="checkbox" data-compare="<?= (int) $p['id'] ?>" data-name="<?= h($p['name']) ?>"> <?= t('Legg til sammenligning') ?></label>
 
-    <?php if ($rel['ikke']): ?>
-      <div class="warn-box"><b><?= t('Passer ikke') ?></b>
-        <?php foreach ($rel['ikke'] as $c): ?><p><a href="/produkt/<?= h($c['slug']) ?>"><?= h($c['name']) ?></a><br><small><?= h($c['rel']['reason']) ?></small></p><?php endforeach ?>
-      </div>
+    <?php $fitSum = array_filter(['passer' => t('{n} passer', ['n' => count($fit['passer'])]), 'ukjent' => t('{n} ukjent', ['n' => count($fit['ukjent'])]),
+        'ikke' => t('{n} passer ikke', ['n' => count($fit['ikke'])])], fn($g) => (bool) $fit[$g], ARRAY_FILTER_USE_KEY); ?>
+    <?php if ($fitSum): ?>
+      <p><a class="fit-sum" href="#tilbehor"><u><?= t('Tilbehør') ?>:</u> <?php $last = array_key_last($fitSum); foreach ($fitSum as $g => $txt): ?><span class="fit-<?= $g ?>"><?= icon(FIT_GROUPS[$g][0]) ?> <?= h($txt) ?><?= $g === $last ? '' : ',' ?></span> <?php endforeach ?></a></p>
     <?php endif ?>
     <p class="ask-soren"><a href="#" data-open-soren data-ask="<?= h(t('Fortell meg kort om {name}. Hva passer den til, og hva bør jeg tenke på?', ['name' => $p['name']])) ?>"><span data-soren="leaf"></span> <?= t('Spør Søren om dette produktet') ?></a></p>
   </section>
 </div>
 
+<section class="block fit" id="tilbehor" aria-labelledby="tilbehor-h">
+  <h2 id="tilbehor-h"><?= t('Tilbehør') ?></h2>
+  <?php if (!$fitSum): ?>
+    <p class="fit-note"><?= icon('circle-help') ?> <?= t('Vi kjenner ikke til tilbehør som er sjekket mot denne varen. Ukjent betyr ikke at noe ikke passer. Spør Søren eller en ansatt før du kjøper.') ?></p>
+  <?php endif ?>
+  <?php foreach (FIT_GROUPS as $g => [$ic, $title, $note]): if (!$fit[$g]) continue; ?>
+    <h3 class="fit-h fit-<?= $g ?>"><?= icon($ic) ?> <?= t($title) ?> <span class="fit-n"><?= count($fit[$g]) ?></span></h3>
+    <p class="fit-note"><?= t($note) ?></p>
+    <ul class="fit-list fit-<?= $g ?>">
+      <?php foreach ($fit[$g] as $c): ?>
+        <li class="fit-row">
+          <a class="fit-img" href="/produkt/<?= h($c['slug']) ?>" tabindex="-1" aria-hidden="true"><?php if ($c['img']): ?><img src="/<?= h($c['img']) ?>" alt="" loading="lazy"><?php else: ?><span class="noimg"><?= t('Ingen bilde') ?></span><?php endif ?></a>
+          <div class="fit-main">
+            <a class="fit-name" href="/produkt/<?= h($c['slug']) ?>"><?= h($c['name']) ?></a>
+            <?php if ($g === 'passer'): $lvl = $c['fit'] === 'regel' ? 'regelutledet' : 'dokumentert'; ?><span class="lvl lvl-<?= $lvl ?>"><?= t(LEVEL_LABEL[$lvl]) ?></span>
+            <?php else: ?><span class="lvl lvl-<?= $g ?>"><?= t(FIT_GROUPS[$g][1]) ?></span><?php endif ?>
+            <p class="why"><?= h($c['reason']) ?></p>
+          </div>
+          <div class="fit-buy">
+            <span class="price"><?= kr((int) $c['price_ore']) ?><?php if ($c['regular_ore']): ?> <s><?= kr((int) $c['regular_ore']) ?></s><?php endif ?></span>
+            <span class="stock-line">
+              <?php if ($c['in_store'] > 0): ?><span class="ok">● <?= t('{n} i butikk', ['n' => (int) $c['in_store']]) ?></span>
+              <?php elseif ($c['online'] > 0): ?><span class="mid">● <?= t('Nettlager') ?></span>
+              <?php elseif ($c['preorder_eta']): ?><span class="low">● <?= t('Bestilling, ca. {d}', ['d' => date('d.m', strtotime($c['preorder_eta']))]) ?></span>
+              <?php else: ?><span class="low">● <?= t('Utsolgt') ?></span><?php endif ?>
+            </span>
+            <?php if ($g === 'passer'): ?>
+              <form method="post" action="/handlekurv/legg-til">
+                <?= csrf_field() ?><input type="hidden" name="product" value="<?= (int) $c['id'] ?>"><input type="hidden" name="via" value="passer_sammen">
+                <input type="hidden" name="back" value="/produkt/<?= h($p['slug']) ?>#tilbehor">
+                <button class="btn small ghost" aria-label="<?= h(t('Legg i kurv: {name}', ['name' => $c['name']])) ?>"><?= t('Legg i kurv') ?></button>
+              </form>
+            <?php elseif ($g === 'ukjent'): ?>
+              <a href="#" class="fit-ask" aria-label="<?= h(t('Spør Søren: {name}', ['name' => $c['name']])) ?>" data-open-soren data-ask="<?= h(t('Passer {acc} til {name}?', ['acc' => $c['name'], 'name' => $p['name']])) ?>"><span data-soren="leaf"></span> <?= t('Spør Søren') ?></a>
+            <?php endif ?>
+          </div>
+        </li>
+      <?php endforeach ?>
+    </ul>
+  <?php endforeach ?>
+</section>
+
 <?php $usage = Usage::needs((int) $p['id'], $p['name']); if ($usage): ?>
 <section class="block usage">
   <h2><?= t('Bruk og tilbehør') ?> <?= source_badge('utledet', t('Regel ut fra produkttypen. Sjekk produktteksten før du kjøper.')) ?></h2>
-  <p><?= h($usage['use']) ?></p>
+  <p><?= h(t($usage['use'])) ?></p>
   <?php if ($usage['has'] || $usage['not']): ?>
     <h3><?= t('Du trenger også') ?></h3>
     <?php foreach ($usage['has'] as $need): ?>
-      <p class="need"><?= h(ucfirst($need['text'])) ?></p>
+      <p class="need"><?= h(ucfirst(t($need['text']))) ?></p>
       <div class="grid"><?php foreach ($need['cards'] as $c) { require __DIR__ . '/_card.php'; } ?></div>
     <?php endforeach ?>
     <?php if ($usage['not']): ?>
-      <p class="need muted"><?= t('Selges ikke her') ?>: <?= h(implode(', ', $usage['not'])) ?></p>
+      <p class="need muted"><?= t('Selges ikke her') ?>: <?= h(implode(', ', array_map('t', $usage['not']))) ?></p>
     <?php endif ?>
   <?php endif ?>
-</section>
-<?php endif ?>
-
-<?php if ($rel['passer']): ?>
-<section class="block">
-  <h2><?= t('Passer sammen med') ?></h2>
-  <p class="muted"><?= t('Merket <span class="lvl lvl-dokumentert">Dokumentert</span> når Sør-Tre skriver det selv, og <span class="lvl lvl-regelutledet">Regel</span> når vi har en tydelig regel. Hold over merket for begrunnelsen.') ?></p>
-  <div class="grid"><?php foreach ($rel['passer'] as $c) { $via = 'passer_sammen'; require __DIR__ . '/_card.php'; } ?></div>
 </section>
 <?php endif ?>
 

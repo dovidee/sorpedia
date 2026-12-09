@@ -25,6 +25,18 @@ export async function showDesk(openId = null) {
   }
 }
 
+/** Reloads the case list and searches after a new case or a message in any case. The open case and its reply draft stay. */
+export async function refreshDesk() {
+  if (!$('cs-list')) return;
+  try {
+    const d = await getJson('/api/tarn/kundeservice');
+    D.tickets = d.tickets;
+    D.searches = d.searches;
+  } catch { return; }
+  list();
+  searches();
+}
+
 function layout() {
   $('tw-cs').innerHTML = `<div class="cs">
     <aside class="cs-left">

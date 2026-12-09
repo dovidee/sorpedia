@@ -250,13 +250,32 @@ final class Supply
                 continue;
             }
             $pdo->beginTransaction();
+            // The overview was read before the transaction, so another session may have ordered the same picks or taken the
+            // vehicle since. Lock the vehicle and check again that it is free; then claim each pick while it is still waiting
+            // before its units leave the shelf. A pick claimed by another order (or listed twice in one plan) is skipped.
+            $pdo->prepare('SELECT id FROM vehicles WHERE id = ? FOR UPDATE')->execute([$v['id']]);
+            $busy = $pdo->prepare('SELECT 1 FROM shipments WHERE vehicle_id = ? AND status IN ' . PdoShipmentStore::underwayIn() . ' LIMIT 1');
+            $busy->execute([$v['id']]);
+            if ($busy->fetchColumn()) {
+                $pdo->rollBack();
+                $skipped = [...$skipped, ...array_column($lines, 'pick')];
+                continue;
+            }
+            $claim = $pdo->prepare("UPDATE supply_list SET status = 'bestilt' WHERE id = ? AND status = 'valgt'");
             $take = $pdo->prepare('UPDATE stock SET in_store = in_store - ? WHERE product_id = ? AND warehouse_id = ? AND in_store >= ?');
+            $release = $pdo->prepare("UPDATE supply_list SET status = 'valgt' WHERE id = ?");
             $ok = [];
             foreach ($lines as $l) {
+                $claim->execute([$l['pick']]);
+                if ($claim->rowCount() !== 1) {
+                    $skipped[] = $l['pick'];
+                    continue;
+                }
                 $take->execute([$l['qty'], $l['product'], $l['store'], $l['qty']]);
                 if ($take->rowCount() === 1) {
                     $ok[] = $l;
                 } else {
+                    $release->execute([$l['pick']]);
                     $skipped[] = $l['pick'];
                 }
             }
@@ -283,7 +302,7 @@ final class Supply
                 $skipped = [...$skipped, ...array_column($ok, 'pick')];
                 continue;
             }
-            $mark = $pdo->prepare("UPDATE supply_list SET status = 'bestilt', shipment_id = ?, from_warehouse = ?, qty = ? WHERE id = ? AND status = 'valgt'");
+            $mark = $pdo->prepare('UPDATE supply_list SET shipment_id = ?, from_warehouse = ?, qty = ? WHERE id = ?');
             foreach ($ok as $l) {
                 $mark->execute([$id, $l['store'], $l['qty'], $l['pick']]);
             }

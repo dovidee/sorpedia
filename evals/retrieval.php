@@ -14,8 +14,8 @@ require __DIR__ . '/../src/helpers.php';
 $_SESSION = [];
 
 $g = json_decode((string) file_get_contents(__DIR__ . '/retrieval.json'), true, 512, JSON_THROW_ON_ERROR);
-$modes = array_values(array_intersect(array_slice($argv, 1), ['legacy', 'retriever'])) ?: (class_exists('ProductRetriever') ? ['legacy', 'retriever'] : ['legacy']);
-$asJson = in_array('--json', $argv, true);
+$modes = array_values(array_intersect(array_slice($_SERVER['argv'], 1), ['legacy', 'retriever'])) ?: (class_exists('ProductRetriever') ? ['legacy', 'retriever'] : ['legacy']);
+$asJson = in_array('--json', $_SERVER['argv'], true);
 
 /** The orchestration in public/index.php and src/PublicApi.php before feature 034, unchanged. */
 $legacy = function (array $messages, array $page, array $history): array {
