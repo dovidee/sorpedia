@@ -79,7 +79,8 @@ final class QuickReply
     public static function normalize(string $q): string
     {
         $l = mb_strtolower($q);
-        $l = (string) preg_replace('/[!?.,;:«»"\'()…]+/u', ' ', $l);
+        // A point or comma between two digits is a decimal separator («1,5 + 2») and stays; any other is punctuation
+        $l = (string) preg_replace('/[!?;:«»"\'()…]+|(?<!\d)[.,]+|[.,]+(?!\d)/u', ' ', $l);
         return trim((string) preg_replace('/\s+/u', ' ', $l));
     }
 

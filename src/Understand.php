@@ -153,7 +153,7 @@ final class Understand
                 }
             }
             // A property with a unit: the number counts only next to its unit («500 lumen», not «1000 kr»), as the catalogue reads it
-            if (($min !== null || $max !== null) && isset($units[$key])) {
+            if (($min !== null || $max !== null) && array_key_exists($key, $units)) {
                 $own = $units[$key];
                 if ($own === null || $own['min'] !== $min || $own['max'] !== $max) {
                     $dropped[] = "krav:$key:enhet";
@@ -207,8 +207,14 @@ final class Understand
             default => 'uklart',
         };
         $budget = self::budget($q);
-        return self::complete(['intent' => $intent, 'type' => null, 'requirements' => [], 'budget_ore' => $budget === null ? null : (int) round($budget * 100),
+        $out = self::complete(['intent' => $intent, 'type' => null, 'requirements' => [], 'budget_ore' => $budget === null ? null : (int) round($budget * 100),
             'missing' => [], 'clarify' => false, 'source' => 'regler', 'dropped' => []], $q);
+        // A product type the catalogue knows, with nothing else asked, is a product search («jeg trenger en hammer»), so the
+        // server's catalogue answer still runs when the model is not available
+        if ($out['intent'] === 'uklart' && $out['type'] !== null) {
+            $out['intent'] = 'finn_produkt';
+        }
+        return $out;
     }
 
     /**

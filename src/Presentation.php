@@ -116,10 +116,10 @@ final class Presentation
                 ['Testkjøring', 'Rapport som bare leser katalogdata, for eksempel svakeste ledd i et løfteoppsett.', 'Byggelab::report', 'verifisert', true],
             ]],
             'ai' => ['Søren (KI)', [
-                ['Lokal språkmodell', 'Qwen2.5 3B kjører i Ollama på egen maskin og leser bare spørsmålet inn i faste felt: hensikt, produkttype, krav og budsjett. Tolkningen sjekkes mot kundens egne ord. Ingen kundedata sendes til en skytjeneste.', 'OLLAMA_URL, OLLAMA_MODEL, src/Understand.php, specs/041', 'verifisert', true],
-                ['Svar skrevet av serveren', 'Varene hentes fra katalogen og svaret skrives av serveren, med spesifikasjoner og kilde. Modellen skriver ikke produktsvaret.', 'src/ProductRetriever.php, src/ShopAnswer.php, specs/040', 'verifisert', true],
+                ['Lokal språkmodell', 'Qwen2.5 7B Instruct kjører i Ollama på egen maskin. Den leser spørsmålet inn i faste felt (hensikt, produkttype, krav og budsjett), som sjekkes mot kundens egne ord, og skriver svaret med egne ord ut fra katalogens fakta. Ingen kundedata sendes til en skytjeneste.', 'OLLAMA_URL, OLLAMA_MODEL, src/Understand.php, src/Chat.php, specs/041', 'verifisert', true],
+                ['Svar bygget på katalogen', 'Serveren finner varene og skriver et faktasvar fra katalogen, med spesifikasjoner og kilde. Modellen forklarer det med egne ord, og hver setning sjekkes mot fakta: pris, lager, produkter og passform. Feiler sjekken eller modellen, vises serverens svar. Handlekurv og ordre svarer serveren alene.', 'src/ProductRetriever.php, src/ShopAnswer.php, src/AnswerGuard.php, specs/040', 'verifisert', true],
                 ['Pris og lager fra databasen', 'Pris, lager, spesifikasjoner og sammenligninger kommer fra databasen, aldri fra modellen. Modellen kan ikke finne på en pris.', 'src/ShopAnswer.php, specs/039', 'verifisert', true],
-                ['Faste svar uten modell', 'Hilsener, takk, hjelp og spørsmål om vær eller ferje får et fast svar fra serveren uten modellkall.', 'src/QuickReply.php, specs/042', 'verifisert', true],
+                ['Faste svar uten modell', 'Hilsener, takk, hjelp, regnestykker og spørsmål om vær eller ferje får et fast svar fra serveren uten modellkall. Annen småprat besvares av modellen.', 'src/QuickReply.php, specs/042, specs/044', 'verifisert', true],
                 ['Sikkerhetsvern', 'Hver melding sjekkes før modellen: forsøk på å overstyre instruksene, trusler og personopplysninger. Serveren eier samtalehistorikken.', 'src/Guard.php, src/Moderation.php, src/Violence.php', 'verifisert', true],
                 ['Virker uten modellen', 'Er Ollama nede eller treg, svarer Søren med produkter fra katalogsøket i stedet.', 'src/Chat.php', 'verifisert', true],
                 ['Videre til et menneske', 'Kunden kan be om et menneske; saken får samtalen og produktet og dukker opp live i Kundeservice.', '/api/support, support_tickets', 'implementert', true],
@@ -187,7 +187,7 @@ final class Presentation
         ['Ekte betaling', 'Vipps og Klarna er simulert i kassen.'],
         ['Ekte lager per butikk', 'Lager per varehus er demodata; en kobling mot Sør-Tres lagersystem mangler.'],
         ['WooCommerce mot en ekte butikk', 'Koblingen og utvidelsen finnes, men er ikke testet mot Sør-Tres egen nettbutikk.'],
-        ['Søren i drift', 'Lesingen av et spørsmål tok 0,9 til 3,5 sekunder med varm modell. Første lesing etter oppstart kan nå grensen på 10 sekunder; da leser reglene spørsmålet. Qwen2.5 3B har en lisens uten kommersiell bruk, så drift trenger en annen lisens eller en tilsvarende Apache-2.0-modell.'],
+        ['Søren i drift', 'Svartiden ble målt med den mindre Qwen2.5 3B: lesingen av et spørsmål tok 0,9 til 3,5 sekunder med varm modell. Standardmodellen er nå Qwen2.5 7B Instruct, og den er ikke målt på samme måte. Første lesing etter oppstart kan nå grensen på 10 sekunder; da leser reglene spørsmålet.'],
         ['E-post', 'E-post går til en demo-innboks i appen, ikke til en ekte e-posttjeneste.'],
         ['Drift og overvåking', 'Kjører lokalt i Docker. Hosting, overvåking og varsling er ikke satt opp.'],
         ['Ruter på kartet', 'Ruten følger hovedveiene mellom byer og ferjekaier, med rett linje mellom knutepunktene. Den er et anslag langs riktige veier, ikke veigeometri.'],
@@ -196,7 +196,7 @@ final class Presentation
     /** Likely questions and where the answer is in the hub. */
     public const QA = [
         ['Hvordan holdes dataene i takt?', 'Importen fra sor-tre.no kan kjøres på nytt uten duplikater, og WooCommerce-webhooks oppdaterer katalogen. Live-endringer går via events-tabellen og Server-Sent Events.', 'arkitektur'],
-        ['Hvordan virker KI-en?', 'En lokal Qwen2.5 3B i Ollama leser bare spørsmålet inn i faste felt. Serveren finner varene og skriver svaret med pris og lager fra databasen.', 'teknikk'],
+        ['Hvordan virker KI-en?', 'En lokal Qwen2.5 7B i Ollama leser spørsmålet inn i faste felt. Serveren finner varene og skriver et faktasvar med pris og lager fra databasen. Modellen forklarer det med egne ord, og hver setning sjekkes mot fakta før kunden ser den.', 'teknikk'],
         ['Hva skjer hvis KI-en går ned?', 'Søren svarer med produkter fra katalogsøket, og kunden kan alltid be om et menneske.', 'funksjoner'],
         ['Hvordan unngår dere tap av data?', 'Sikkerhetskopi hver natt, de 14 nyeste beholdes, og den nyeste vises i Innsikt og på admin-siden.', 'teknikk'],
         ['Hvordan er løsningen sikret?', 'Argon2id-passord, låsing ved gjetting, CSRF-vern, roller, revisjonslogg uten IP-adresser og vern mot instruksjonsangrep i chatten.', 'teknikk'],

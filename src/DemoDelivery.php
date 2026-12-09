@@ -417,8 +417,10 @@ final class DemoDelivery
                 'stops' => array_map(fn($p) => ['name' => $p['name'], 'lat' => $p['lat'], 'lng' => $p['lng'], 'kind' => $p['kind'], 'road' => $p['road'] ?? null], $pts),
                 'ferries' => $legs, 'detour' => $pts[0]['detour'] ?? []];
         }
-        // Nothing left on the road: the clock stops, so simulated time does not run days ahead of the next order
-        if (!$c['paused'] && !array_filter($out, fn($t) => !$t['done'])) {
+        // Nothing left on the road: the clock stops, so simulated time does not run days ahead of the next order. An arrival in
+        // this tick can have started a return trip that is not among the rows read above, so the database is asked again.
+        $open = fn() => (bool) $pdo->query('SELECT 1 FROM shipment_plans p JOIN shipments s ON s.id = p.shipment_id WHERE s.actual_arrival IS NULL LIMIT 1')->fetchColumn();
+        if (!$c['paused'] && !array_filter($out, fn($t) => !$t['done']) && !$open()) {
             self::control('pause');
             $c['paused'] = 1;
         }

@@ -126,6 +126,7 @@ if ($m = route('GET', '/produkt/([a-z0-9-]+)')) {
     render('product', [
         'p' => $p, 'images' => Catalog::images((int) $p['id']), 'specs' => Catalog::specs((int) $p['id']),
         'stock' => Catalog::stock((int) $p['id']), 'rel' => Catalog::relations((int) $p['id']),
+        'fit' => Byggelab::accessories((int) $p['id'], (string) $p['theme'], $p['brand'] ?: null),
         'reviews' => Catalog::reviews((int) $p['id']), 'verified' => is_verified($u), 'bought' => $bought,
         'revisions' => $revs->fetchAll(), 'allKeys' => $keys, 'manuals' => Catalog::manualsFor($p),
     ], $p['name']);
@@ -1353,6 +1354,7 @@ if ($m = route('POST', '/support/(\d+)/lukk')) {
         db()->prepare("UPDATE support_tickets SET status = 'lukket' WHERE id = ?")->execute([(int) $m[0]]);
         Audit::log('admin', 'case_close', 'sak #' . (int) $m[0]);
         emit('ticket:' . (int) $m[0], 'message', ['from' => 'support', 'name' => 'Kundeservice', 'body' => 'Saken er lukket. Takk for at du tok kontakt!']);
+        emit('support', 'closed', ['ticket' => (int) $m[0]]);
     }
     redirect('/ansatt/tarn');
 }
@@ -1644,6 +1646,8 @@ if ($m = route('POST', '/api/support/(\d+)')) {
         db()->prepare("UPDATE support_tickets SET status = 'pagar', assigned_to = COALESCE(assigned_to, ?) WHERE id = ?")->execute([$u['id'], $tid]);
     }
     emit("ticket:$tid", 'message', ['from' => $staff ? 'support' : 'kunde', 'name' => $staff ? explode(' ', $u['name'])[0] : 'Kunde', 'body' => $body]);
+    // The staff case list shows which cases wait for an answer; it listens on the support channel, not on each case
+    emit('support', 'message', ['ticket' => $tid, 'from' => $staff ? 'support' : 'kunde']);
     json_out(['ok' => true]);
 }
 

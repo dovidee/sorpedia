@@ -22,7 +22,7 @@ const EXTRA_IDS = [291489 => 'lys', 291485 => 'lys', 291480 => 'lys', 291385 => 
 $root = dirname(__DIR__);
 $rawDir = "$root/data/raw";
 $imgDir = "$root/public/media/products";
-$withImages = !in_array('--no-images', $argv, true);
+$withImages = !in_array('--no-images', $_SERVER['argv'], true);
 @mkdir($rawDir, 0775, true);
 @mkdir($imgDir, 0775, true);
 

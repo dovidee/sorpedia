@@ -48,7 +48,7 @@ final class AnswerGuard
     /** Technical words that look like model codes but name no product. */
     private const TECH = '/^(usbc|usb|ip\d{1,2}|ipx\d|li|lion|liion|led|cob|aa|aaa|cri\d*|\d+(?:mm|cm|m|km|kg|g|l|w|wh|v|mah|lm|h|t|x|stk|pk)|\d+x\d+)$/u';
     /** Units of a technical number, grouped so «1 kg» and «1000 g» compare. */
-    private const UNITS = '/(\d+(?:[ \x{00A0}.]\d{3})*(?:,\d+)?)\s?(gram|g|kg|lumen|lm|mah|timer|time|hours|hour|h|volt|v)(?![\p{Ll}\d])/iu';
+    private const UNITS = '/(\d+(?:[ \x{00A0}.]\d{3})*(?:,\d+)?)\s?((?i:gram|g|kg|lumen|lm|mah|timer|time|hours|hour|h|volt|v))(?![\p{Ll}\d])/u';
 
     /** Does the customer ask what several products cost together? */
     public static function isTotal(string $q): bool

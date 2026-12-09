@@ -18,6 +18,13 @@ function seed_transport(PDO $pdo, string $root): int
     foreach (['shipment_positions', 'shipment_route_points', 'shipment_items', 'shipment_plans'] as $child) {
         $pdo->exec("DELETE c FROM $child c JOIN shipments s ON s.id = c.shipment_id WHERE s.is_demo = 1");
     }
+    // Units on a demo vehicle that has not delivered yet (pick still bestilt; arrival sets mottatt) were taken off the source
+    // store's shelf when ordered. They go back there before the trip is deleted, so a reset neither loses them nor takes
+    // them twice when the pick is ordered again. Delivered units are already on the receiving shelf and stay there.
+    $pdo->exec("UPDATE stock x JOIN (SELECT l.product_id, l.from_warehouse, SUM(l.qty) qty FROM supply_list l
+            JOIN shipments s ON s.id = l.shipment_id AND s.is_demo = 1 WHERE l.status = 'bestilt' AND l.from_warehouse IS NOT NULL
+            GROUP BY l.product_id, l.from_warehouse) r ON r.product_id = x.product_id AND r.from_warehouse = x.warehouse_id
+        SET x.in_store = x.in_store + r.qty");
     // Picks that were on a demo vehicle go back on the order list
     $pdo->exec("UPDATE supply_list l JOIN shipments s ON s.id = l.shipment_id AND s.is_demo = 1 SET l.status = 'valgt', l.shipment_id = NULL, l.from_warehouse = NULL WHERE l.status = 'bestilt'");
     $pdo->exec('DELETE FROM shipments WHERE is_demo = 1');

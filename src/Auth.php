@@ -96,8 +96,14 @@ final class Auth
         if ($id === null) {
             return false;
         }
-        db()->prepare('UPDATE users SET password_hash = ?, reset_hash = NULL, reset_until = NULL, failed_logins = 0, locked_until = NULL WHERE id = ?')
-            ->execute([password_hash($password, PASSWORD_ARGON2ID), $id]);
+        // The write consumes the token: it only matches while the same unexpired token is still stored, so two requests with
+        // one link cannot both change the password (the second finds the token gone and fails)
+        $st = db()->prepare('UPDATE users SET password_hash = ?, reset_hash = NULL, reset_until = NULL, failed_logins = 0, locked_until = NULL
+            WHERE id = ? AND reset_hash = ? AND reset_until > NOW()');
+        $st->execute([password_hash($password, PASSWORD_ARGON2ID), $id, hash('sha256', $token)]);
+        if ($st->rowCount() !== 1) {
+            return false;
+        }
         Audit::log('sikkerhet', 'reset_done', 'konto #' . $id, [], $id);
         return true;
     }

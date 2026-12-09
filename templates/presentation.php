@@ -16,7 +16,7 @@ $sections = ['oversikt' => 'Sørpedia', 'funksjoner' => 'Funksjoner', 'arkitektu
 // Diagram nodes: key => [label, sub, x, y], placed so no line crosses a box
 $nodes = [
     'kunde' => ['Kunde', 'nettleser', 20, 30], 'butikk' => ['Butikken', 'katalog, søk, kasse', 280, 30], 'woo' => ['WooCommerce', 'webhook', 800, 30],
-    'ollama' => ['Ollama', 'Qwen2.5 3B lokalt', 20, 250], 'soren' => ['Søren', 'chat med KI', 280, 250], 'db' => ['MariaDB', $s['tables'] . ' tabeller', 540, 170],
+    'ollama' => ['Ollama', 'Qwen2.5 7B lokalt', 20, 250], 'soren' => ['Søren', 'chat med KI', 280, 250], 'db' => ['MariaDB', $s['tables'] . ' tabeller', 540, 170],
     'api' => ['REST API', '/api/v1', 800, 170], 'cron' => ['Planlagt jobb', 'MET, vegvesen, Entur', 800, 310],
     'lab' => ['Byggelab', $s['builders'] . ' byggere', 280, 450], 'tarn' => ['Kontrolltårnet', 'ansatte', 540, 450], 'backup' => ['Sikkerhetskopi', 'hver natt', 800, 450],
     'kjoper' => ['Verifisert kjøper', 'åpen versjon', 540, 560],
@@ -161,7 +161,7 @@ $links = Presentation::links();
     <details><summary>Innlogging og tilgang</summary>
       <p>Argon2id, låsing i 15 minutter etter fem feil, CSRF-token på alle skjemaer, fire roller, og en revisjonslogg med daglig hash i stedet for IP-adresse.</p></details>
     <details><summary>KI og henting fra katalogen</summary>
-      <p>Qwen2.5 3B i Ollama leser spørsmålet inn i faste felt (hensikt, produkttype, krav, budsjett), og tolkningen sjekkes mot kundens egne ord. Serveren finner varene med nøkkelord, synonymer og bruksområder og skriver svaret med pris og lager fra databasen. Hilsener og hjelp får et fast svar uten modellkall. Hver melding sjekkes for instruksjonsangrep og trusler før modellen.</p></details>
+      <p>Qwen2.5 7B Instruct i Ollama leser spørsmålet inn i faste felt (hensikt, produkttype, krav, budsjett), og tolkningen sjekkes mot kundens egne ord. Serveren finner varene med nøkkelord, synonymer og bruksområder og skriver et faktasvar med pris og lager fra databasen. Modellen forklarer det med egne ord, og hver setning sjekkes mot fakta; feiler den, vises serverens svar. Hilsener og hjelp får et fast svar uten modellkall, annen småprat besvares av modellen. Hver melding sjekkes for instruksjonsangrep og trusler før modellen.</p></details>
     <details><summary>Synkronisering og hendelser</summary>
       <p>Endringer skriver en rad i events i samme transaksjon. Sider holder en Server-Sent Events-forbindelse eller spør jevnlig, og ser nye rader uten å laste siden på nytt. Vær, vei og ferjer hentes av en planlagt jobb, aldri under en sideforespørsel.</p></details>
     <details><summary>Sikkerhetskopi og gjenoppretting</summary>

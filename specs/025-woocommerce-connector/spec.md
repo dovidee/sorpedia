@@ -13,8 +13,8 @@ Let a WooCommerce shop adopt the knowledge layer without moving off WooCommerce:
 ## Rules
 
 1. A delivery without a valid signature is rejected (401); without a secret on the server the endpoint answers 503. The ping a new webhook sends is answered 200.
-2. A delivery ID is applied once; a repeat answers 200 with `duplicate`.
-3. The shop is the source of ID, name, SKU and price (constitution rule 1). Specifications from the shop and derived ones are rebuilt from the new text; values from buyers, staff and revisions are kept.
+2. A delivery ID is applied once, also when a retry overlaps the first request: the ID is claimed in the same transaction as the update. A repeat answers 200 with `duplicate`.
+3. The shop is the source of ID, name, SKU, price and categories (constitution rule 1). An update replaces the product's category links with the ones in the payload, and the theme follows the new categories; a product moved outside every guide category keeps its theme. Specifications from the shop and derived ones are rebuilt from the new text; values from buyers, staff and revisions are kept.
 4. A new product outside the guide's categories is skipped.
 5. The plugin labels each value by source and never calls a derived or buyer value confirmed; an assumed relation says so (rules 2 and 3).
 6. Names, links and prices in the plugin are the shop's own. The visitor's browser never calls Sørpedia or Ollama; questions go through the shop server, with a per visitor limit.

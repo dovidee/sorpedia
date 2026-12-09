@@ -18,6 +18,7 @@
     <h2 id="h-personvern"><?= t('Personvern') ?></h2>
     <p><?= t('Vi lagrer det som trengs for kontoen og ordrene: navn, e-post, telefon om du legger den inn, og passordet bare som en hash. Ordrer lagres i fem år etter bokføringsloven. Søk og klikk telles uten å knyttes til kontoen din.') ?></p>
     <p><?= t('Samtaler med Søren lagres knyttet til nettleserøkten, ikke til navnet ditt, og slettes {h} timer etter siste melding. Ansatte kan lese samtalene for å rette feil i svarene, og kundeservice ser samtalen når du ber om å snakke med et menneske.', ['h' => ChatHistory::TTL_HOURS]) ?></p>
+    <?php if (config()['trace']): ?><p><?= t('I tillegg skriver serveren en teknisk logg over spørsmålet og svaret, uten økt, cookie, IP-adresse eller konto, for å finne feil i svarene. Den ligger bare på serveren og slettes etter sju dager.') ?></p><?php endif ?>
     <p><?= t('Søren kjører lokalt og sender ingenting til eksterne tjenester. Han ser aldri navn, e-post, telefon eller passord.') ?></p>
     <p><?= t('Nettstedet bruker en cookie for økten og en for språket du velger. Handlekurven hører til økten. Sammenligning og visning lagres bare i nettleseren din.') ?></p>
     <p><?= t('Du kan se hvem som ser hver opplysning, laste ned dataene dine og slette kontoen under') ?> <a href="/innstillinger#data"><?= t('Innstillinger, Personvern') ?></a>.</p>

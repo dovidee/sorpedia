@@ -16,7 +16,7 @@ final class EventDesk
         if ($pdo->query("SHOW TABLES LIKE 'improvement_tasks'")->fetch() && $pdo->query("SHOW TABLES LIKE 'event_reviews'")->fetch()) {
             // Review outcome (feature 043, CONTROLTOWER-TRIAGE.md): reviewed without a task, or ignored as noise
             if (!$pdo->query("SHOW COLUMNS FROM event_reviews LIKE 'outcome'")->fetch()) {
-                $pdo->exec("ALTER TABLE event_reviews ADD COLUMN outcome ENUM('vurdert','ignorert') NOT NULL DEFAULT 'vurdert' AFTER user_id");
+                $pdo->exec("ALTER TABLE event_reviews ADD COLUMN IF NOT EXISTS outcome ENUM('vurdert','ignorert') NOT NULL DEFAULT 'vurdert' AFTER user_id");
             }
             return;
         }

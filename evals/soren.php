@@ -12,7 +12,7 @@ require __DIR__ . '/../src/helpers.php';
 $_SESSION = [];
 
 $g = json_decode((string) file_get_contents(__DIR__ . '/soren.json'), true, 512, JSON_THROW_ON_ERROR);
-$only = array_slice($argv, 1);
+$only = array_slice($_SERVER['argv'], 1);
 $cases = array_values(array_filter($g['cases'], fn($c) => $c['fixed'] === null && (!$only || in_array($c['scenario'], $only, true))));
 
 $c = config();
