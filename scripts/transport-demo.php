@@ -1,7 +1,7 @@
 <?php
 // Demo transport for the Control Tower map (specs/022-control-tower, specs/043-supply-and-simulation).
 // No fleet or GPS source is connected: every row is a fixture with is_demo = 1 and shown as DEMO DATA.
-// Two vehicles at every store, one finished delivery, and most vehicles on an ordered trip on the simulation clock.
+// One vehicle at every store, one finished delivery, and every second vehicle on an ordered trip on the simulation clock.
 // Routes run through the road network in src/Roads.php; positions come from the simulation clock (DemoDelivery).
 //
 //   php scripts/transport-demo.php    replaces only the demo transport rows; products, users and analytics are kept
@@ -34,21 +34,19 @@ function seed_transport(PDO $pdo, string $root): int
     $at = fn(string $rel) => date('Y-m-d H:i:s', strtotime($rel));
     $town = DemoDelivery::TOWNS;
     // Each vehicle has a home base on the road network (Roads::NODES), spread over the country so each one reaches other stores
-    // Two vehicles at every store (warehouses), so the whole country has traffic and every store has a vehicle at home
+    // One vehicle at every store (warehouses): every store has a vehicle at home, and the map stays readable when the clock plays
     $types = [['trekkvogn', 'Volvo', 'FH 500', 40000, 24000], ['lastebil', 'Scania', 'R 450', 26000, 14000], ['varebil', 'Mercedes-Benz', 'Sprinter 316', 3500, 1200],
         ['varebil', 'Volkswagen', 'Crafter 35', 3500, 1300], ['lastebil', 'MAN', 'TGL 12.250', 12000, 5500], ['varebil', 'Ford', 'Transit 350', 3500, 1250]];
     $hq = array_values(array_filter($pdo->query('SELECT name FROM warehouses ORDER BY id')->fetchAll(PDO::FETCH_COLUMN), fn($n) => isset(Roads::NODES[$n])));
     $addV = $pdo->prepare("INSERT INTO vehicles (fleet_no, type, make, model, model_year, registration, capacity_kg, payload_kg, base_city, is_demo) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1)");
     $addD = $pdo->prepare("INSERT INTO drivers (alias, driver_ref, phone, is_demo) VALUES (?, ?, NULL, 1)");
     $fleet = [];
-    foreach ([0, 1] as $round) {
-        foreach ($hq as $k => $city) {
-            $n = count($fleet) + 1;
-            [$type, $make, $model, $cap, $pay] = $types[($k + $round * 3) % count($types)];
-            $addV->execute([sprintf('V-%02d', $n), $type, $make, $model, 2019 + $n % 5, sprintf('DEMO-%03d', $n), $cap, $pay, $city]);
-            $addD->execute(['Sjåfør ' . $n, sprintf('D-%03d', 100 + $n)]);
-            $fleet[] = [sprintf('V-%02d', $n), $city];
-        }
+    foreach ($hq as $k => $city) {
+        $n = count($fleet) + 1;
+        [$type, $make, $model, $cap, $pay] = $types[$k % count($types)];
+        $addV->execute([sprintf('V-%02d', $n), $type, $make, $model, 2019 + $n % 5, sprintf('DEMO-%03d', $n), $cap, $pay, $city]);
+        $addD->execute(['Sjåfør ' . $n, sprintf('D-%03d', 100 + $n)]);
+        $fleet[] = [sprintf('V-%02d', $n), $city];
     }
     $vehicle = $pdo->query("SELECT fleet_no, id FROM vehicles WHERE is_demo = 1")->fetchAll(PDO::FETCH_KEY_PAIR);
     $driver = $pdo->query("SELECT driver_ref, id FROM drivers WHERE is_demo = 1")->fetchAll(PDO::FETCH_KEY_PAIR);
@@ -69,7 +67,7 @@ function seed_transport(PDO $pdo, string $root): int
     }
     DemoDelivery::weigh($hist);
 
-    // On the way: most vehicles carry an order from the list (supply_list, status bestilt) on the simulation clock. Each
+    // On the way: every second vehicle carries an order from the list (supply_list, status bestilt) on the simulation clock. Each
     // drives from its base to a store that has the goods on the shelf and on to the receiving store, and starts part way
     // through its trip, so vehicles are spread over the whole road network when the clock plays. Lines seeded here have
     // created_by = 0 and are removed on the next seed.
@@ -84,8 +82,8 @@ function seed_transport(PDO $pdo, string $root): int
     $plan = $pdo->prepare('SELECT t0, points FROM shipment_plans WHERE shipment_id = ?');
     $made = 1;
     foreach ($fleet as $i => [$fleetNo, $base]) {
-        if ($i % 4 === 3 || $fleetNo === 'V-04') {
-            continue; // every fourth vehicle stays free at its base, to order with in the demo
+        if ($i % 2 === 1) {
+            continue; // every second vehicle (V-02, V-04 and so on) stays free at its base, to order with in the demo
         }
         $from = $hq[($i * 5 + 3) % count($hq)];
         if ($from === $base || $from === $home) {

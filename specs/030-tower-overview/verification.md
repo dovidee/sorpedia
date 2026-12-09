@@ -15,3 +15,13 @@ First-load motion, sampled in the browser: right after render the first gauge ar
 Reduced motion, emulated in the browser: no animations ran and the first gauge showed its full arc and 41 at once.
 
 Tour with `?omvisning`, clicking Next through all 16 steps: every step highlighted its element on the expected view (Oversikt for the first two and the last, then Gulv, Transport, Kundeservice and Innsikt), and the tour closed after the last step.
+
+## Collation fix (2026-12-09)
+
+Problem: in the Docker install `/api/tarn/oversikt` returned 500 with `1271 Illegal mix of collations for operation 'UNION'` from `Overview::activity()`. Tables in `db/schema.sql` and `db/transport.sql` without their own COLLATE (among them `audit_log`) take the database default, and the Docker database is created with the server default, not `utf8mb4_unicode_ci`. The activity UNION then combines `support_tickets.summary` (unicode_ci) with `audit_log.action` (server default).
+
+Fix: `db/schema.sql` pins the database default to `utf8mb4_unicode_ci` before any table is created, so later tables, including the ones made at runtime with CREATE TABLE IF NOT EXISTS, get the same collation.
+
+Tested: the same 1271 error was reproduced with a temporary `utf8mb4_general_ci` table in a UNION with `support_tickets.summary`, and the UNION ran after converting that table to `utf8mb4_unicode_ci`. `ALTER DATABASE` runs with the app user's grants. Not verified: a fresh Docker install from scratch (no Docker access on the test machine; the app user may not create a second database).
+
+Known weakness: an existing Docker database is not changed by this, since the entrypoint imports only into an empty database. Its tables must be converted once by hand (`ALTER TABLE ... CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`) or rebuilt with `scripts/import.php`, which replaces all data.

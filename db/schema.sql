@@ -2,6 +2,9 @@
 -- New specification types are added as rows in spec_keys, never as columns (ADR-003).
 
 SET NAMES utf8mb4;
+-- Tables without their own COLLATE take the database default. Docker creates the database with the server default,
+-- so it is pinned here: text from different tables can then be compared and combined (UNION, JOIN) everywhere.
+ALTER DATABASE CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 SET FOREIGN_KEY_CHECKS = 0;
 
 DROP TABLE IF EXISTS supply_list, shipment_plans, sim_clock, route_conditions, ferry_status, order_refunds, shipment_route_points, shipment_positions, shipment_items, shipments, drivers, vehicles,
