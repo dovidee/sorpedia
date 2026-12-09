@@ -1,0 +1,28 @@
+{
+  "remove_permissions": {"ask": ["Edit", "Write", "NotebookEdit"]},
+  "permissions": {
+    "ask": [
+      "Agent",
+      "Bash(git reset *)",
+      "Bash(git clean *)",
+      "Bash(git checkout *)",
+      "Bash(git restore *)",
+      "Bash(git stash *)"
+    ],
+    "deny": [
+      "Bash(git commit *)",
+      "Bash(git push *)",
+      "Edit(/@STATE_ROOT@/**)",
+      "Edit(//etc/claude-code/**)"
+    ]
+  },
+  "hooks": {
+    "SessionStart": [{"hooks": [{"type": "command", "command": "/usr/bin/python3 -I @GUARD_DIR@/guard.py session-start", "timeout": 10}]}],
+    "UserPromptSubmit": [{"hooks": [{"type": "command", "command": "/usr/bin/python3 -I @GUARD_DIR@/guard.py prompt", "timeout": 20}]}],
+    "PreToolUse": [{"hooks": [{"type": "command", "command": "/usr/bin/python3 -I @GUARD_DIR@/guard.py pre", "timeout": 10, "onFailure": "block"}]}],
+    "PostToolUse": [{"hooks": [{"type": "command", "command": "/usr/bin/python3 -I @GUARD_DIR@/guard.py post", "timeout": 20}]}],
+    "PostToolUseFailure": [{"hooks": [{"type": "command", "command": "/usr/bin/python3 -I @GUARD_DIR@/guard.py post-failure", "timeout": 20}]}],
+    "PostToolBatch": [{"hooks": [{"type": "command", "command": "/usr/bin/python3 -I @GUARD_DIR@/guard.py batch", "timeout": 20}]}],
+    "Stop": [{"hooks": [{"type": "command", "command": "/usr/bin/python3 -I @GUARD_DIR@/guard.py stop", "timeout": 20}]}]
+  }
+}

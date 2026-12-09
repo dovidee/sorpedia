@@ -415,7 +415,10 @@ final class DemoDelivery
                 'planned' => $t0 + $booked['total'], 'eta' => $eta, 'delay' => $delay > 0 ? ['min' => $delay, 'reasons' => $reasons] : null,
                 'notes' => array_values(array_filter(DemoSim::notes($full, $booked), fn($n) => $n['at'] <= $e)),
                 'stops' => array_map(fn($p) => ['name' => $p['name'], 'lat' => $p['lat'], 'lng' => $p['lng'], 'kind' => $p['kind'], 'road' => $p['road'] ?? null], $pts),
-                'ferries' => $legs, 'detour' => $pts[0]['detour'] ?? []];
+                'ferries' => $legs, 'detour' => $pts[0]['detour'] ?? [],
+                // The plan as [from, to, kind, a, b] (seconds after departure, indexes into stops), so the map can move the
+                // vehicle every frame with the same rule as DemoSim::at instead of jumping from tick to tick
+                'phases' => array_map(fn($p) => [round($p['from'], 1), round($p['to'], 1), $p['kind'], $p['a'], $p['b']], $full['phases'])];
         }
         // Nothing left on the road: the clock stops, so simulated time does not run days ahead of the next order. An arrival in
         // this tick can have started a return trip that is not among the rows read above, so the database is asked again.

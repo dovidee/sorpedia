@@ -12,7 +12,7 @@ $count = array_count_values(array_column($all, 3));
 $live = count(array_filter($all, fn($f) => $f[4]));
 $status = ['verifisert' => 'Verifisert', 'implementert' => 'Implementert', 'demodata' => 'Demodata', 'gjenstar' => 'Gjenstår'];
 $n = fn(int $x) => number_format($x, 0, ',', "\u{202F}");
-$sections = ['oversikt' => 'Sørpedia', 'funksjoner' => 'Funksjoner', 'arkitektur' => 'Arkitektur', 'teknikk' => 'Teknikk', 'soren' => 'Søren', 'veikart' => 'Veikart', 'sporsmal' => 'Spørsmål'];
+$sections = ['oversikt' => 'Sørpedia', 'funksjoner' => 'Funksjoner', 'arkitektur' => 'Arkitektur', 'teknikk' => 'Teknikk', 'soren' => 'Søren', 'veikart' => 'Veikart', 'tillit' => 'Tillit', 'sporsmal' => 'Spørsmål'];
 // Diagram nodes: key => [label, sub, x, y], placed so no line crosses a box
 $nodes = [
     'kunde' => ['Kunde', 'nettleser', 20, 30], 'butikk' => ['Butikken', 'katalog, søk, kasse', 280, 30], 'woo' => ['WooCommerce', 'webhook', 800, 30],
@@ -49,7 +49,7 @@ $links = Presentation::links();
     <a class="ph-btn" href="/ansatt/tarn" target="sorpedia-live">Kontrolltårnet</a>
     <button type="button" class="ph-btn" id="ph-theme" aria-pressed="false">Mørk visning</button>
     <button type="button" class="ph-btn" id="ph-auto"<?= $demoProduct === '' ? ' disabled' : '' ?> data-product="/produkt/<?= h($demoProduct) ?>" title="Kjører gjennom alle funksjonene på rundt fem minutter">Autodemo</button>
-    <p class="ph-keys">Taster: 1 til 7, piltast opp og ned, F for fullskjerm</p>
+    <p class="ph-keys">Taster: 1 til 8, piltast opp og ned, F for fullskjerm</p>
   </div>
 </nav>
 
@@ -234,8 +234,117 @@ $show = fn(array $r, float $x) => match ($r['fmt']) {
   </ol>
 </section>
 
+<?php
+// 7 Tillit: the scope guard's hook events for one task. Node key => [label, sub, x, y, icon, kind, mechanism numbers in TRUST]
+$FW = 190; $FH = 64;
+$flow = [
+    'melding' => ['Melding', 'ny kontrakt', 10, 60, 'message-circle', 'step', [1]],
+    'for' => ['Før kall', 'sti og kontrakt', 220, 60, 'shield-check', 'step', [2, 3, 8]],
+    'verktoy' => ['Kallet kjører', 'Edit, Write, Bash', 430, 60, 'play', 'step', []],
+    'etter' => ['Etter kall', 'resultat i loggen', 640, 60, 'clipboard-check', 'step', [4, 6]],
+    'runde' => ['Etter runden', 'git mot start', 850, 60, 'git-merge', 'step', [3]],
+    'nektet' => ['Nektet', 'eller spurt', 220, 215, 'ban', 'no', [6]],
+    'kontrakt' => ['Kontrakt', 'og bevis', 430, 215, 'key-round', 'store', []],
+    'stoppet' => ['Stoppet', 'utenfor scope', 640, 215, 'triangle-alert', 'no', []],
+    'logg' => ['Logg', 'provenance.jsonl', 430, 370, 'receipt', 'store', [6]],
+    'slutt' => ['Avslutning', 'rapport mot bevis', 850, 370, 'badge-check', 'step', [5, 7]],
+];
+// Paths between the boxes: the order of events (go), a refusal (no) and reads and writes of the task state (data)
+$paths = [
+    ['M200,92 H218', 'go'], ['M410,92 H428', 'go'], ['M620,92 H638', 'go'], ['M830,92 H848', 'go'],
+    ['M945,60 V30 H315 V58', 'go'], ['M1000,124 V368', 'go'],
+    ['M315,124 V213', 'no'], ['M890,124 L780,213', 'no'], ['M1040,390 C1080,390 1080,414 1042,414', 'no'],
+    ['M60,124 V300 H460 V281', 'data'], ['M370,124 L500,213', 'data'], ['M700,124 L570,213', 'data'], ['M525,279 V330 H900 V368', 'data'],
+    ['M848,402 H622', 'data'],
+];
+$notes = [[630, 22, 'neste verktøykall', 'middle', ''], [325, 160, 'nei', 'start', 'no'], [820, 175, 'utenfor', 'end', 'no'],
+    [1010, 250, 'avslutter', 'start', ''], [712, 322, 'leses ved avslutning', 'middle', 'data'], [735, 394, 'alt skrives hit', 'middle', 'data'],
+    [945, 460, 'avvist: sendt tilbake en gang', 'middle', 'no']];
+$verdict = ['ja' => ['verifisert', 'Stemmer'], 'delvis' => ['delvis', 'Delvis']];
+// Where each mechanism sits in the diagram: mechanism number => box labels
+$boxesOf = [];
+foreach ($flow as [$label, , , , , , $nums]) {
+    foreach ($nums as $num) {
+        $boxesOf[$num][] = $label;
+    }
+}
+// An icon inside the diagram: the same Lucide SVG, given a place and a size
+$at = fn(string $name, int $x, int $y) => str_replace('<svg class="i"', '<svg class="i" x="' . $x . '" y="' . $y . '" width="26" height="26"', icon($name));
+?>
+<section class="ph-sec" id="tillit" aria-labelledby="h-tillit">
+  <p class="ph-kicker">7 Tillit</p>
+  <h2 id="h-tillit">Kodeagenten må bevise det den sier</h2>
+  <p class="ph-lead">Claude bygger Sørpedia under en vakt som kjører utenfor modellen. Den gir hver melding en egen kontrakt, sjekker hvert verktøykall og godtar ikke at noe er ferdig uten bevis fra git og fra testene som kjørte.</p>
+
+  <figure class="ph-flow">
+    <div class="ph-flow-scroll" tabindex="0" role="region" aria-label="Flytdiagram">
+    <svg viewBox="0 0 1090 470" role="img" aria-labelledby="flow-t flow-d" class="ph-svg">
+      <title id="flow-t">Vaktens gang gjennom en oppgave</title>
+      <desc id="flow-d">Melding gir en ny kontrakt. Før hvert verktøykall sjekker vakten sti, kategori og kontrakt; et kall utenfor blir nektet eller spør brukeren. Etter kallet lagres resultatet, og etter hver runde sammenlignes git med starten. Når Claude avslutter, leses kontrakten og bevisene, og rapporten sjekkes. En avvist rapport sendes tilbake en gang. Alt skrives til provenance.jsonl. Mekanismene i listen under: <?php foreach ($flow as [$label, , , , , , $nums]): if ($nums): ?><?= h($label) ?>: <?= implode(' og ', $nums) ?>. <?php endif; endforeach ?></desc>
+      <defs>
+        <marker id="ar-go" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="m-go"/></marker>
+        <marker id="ar-no" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="m-no"/></marker>
+      </defs>
+      <?php foreach ($paths as [$d, $kind]): ?>
+        <path d="<?= $d ?>" class="fl-<?= $kind ?>"<?= $kind === 'data' ? '' : ' marker-end="url(#ar-' . $kind . ')"' ?>/>
+      <?php endforeach ?>
+      <?php foreach ($notes as [$x, $y, $text, $anchor, $kind]): ?>
+        <text x="<?= $x ?>" y="<?= $y ?>" text-anchor="<?= $anchor ?>" class="fl-note<?= $kind ? " fl-note-$kind" : '' ?>"><?= h($text) ?></text>
+      <?php endforeach ?>
+      <?php foreach ($flow as $k => [$label, $sub, $x, $y, $ico, $kind, $nums]): ?>
+        <g class="fl-node fl-<?= $kind ?>">
+          <rect x="<?= $x ?>" y="<?= $y ?>" width="<?= $FW ?>" height="<?= $FH ?>" rx="4"/>
+          <?= $at($ico, $x + 12, $y + 19) ?>
+          <text x="<?= $x + 46 ?>" y="<?= $y + 29 ?>" class="t"><?= h($label) ?></text>
+          <text x="<?= $x + 46 ?>" y="<?= $y + 50 ?>" class="s"><?= h($sub) ?></text>
+          <?php foreach ($nums as $i => $num): $cx = $x + $FW - 16 - (count($nums) - 1 - $i) * 30; ?>
+            <circle cx="<?= $cx ?>" cy="<?= $y ?>" r="13" class="fl-num"/><text x="<?= $cx ?>" y="<?= $y + 5 ?>" text-anchor="middle" class="fl-num-t"><?= $num ?></text>
+          <?php endforeach ?>
+        </g>
+      <?php endforeach ?>
+    </svg>
+    </div>
+    <figcaption class="ph-flow-key">
+      <span><i class="k-go"></i>Gangen i oppgaven</span><span><i class="k-no"></i>Nektet eller avvist</span><span><i class="k-data"></i>Leser og skriver kontrakten</span><span><b class="ph-num">1</b>Mekanisme i listen under</span>
+    </figcaption>
+  </figure>
+
+  <h3 class="ph-h3">Åtte mekanismer, sjekket mot koden</h3>
+  <ol class="ph-mech">
+    <?php foreach (Presentation::TRUST as $i => [$name, $how, $ok, $limit, $ico]): ?>
+      <li>
+        <span class="ph-mech-head"><b class="ph-num"><?= $i + 1 ?></b><?= icon($ico, 'ph-mech-i') ?><b class="ph-mech-name"><?= h($name) ?></b></span>
+        <span class="ph-mech-meta"><span class="ph-st st-<?= $verdict[$ok][0] ?>"><?= $verdict[$ok][1] ?></span><?php if (isset($boxesOf[$i + 1])): ?><span>I diagrammet: <?= h(implode(', ', $boxesOf[$i + 1])) ?></span><?php endif ?></span>
+        <p><?= h($how) ?></p>
+        <?php if ($limit !== ''): ?><p class="ph-mech-limit"><?= icon('triangle-alert') ?><span><?= h($limit) ?></span></p><?php endif ?>
+      </li>
+    <?php endforeach ?>
+  </ol>
+
+  <h3 class="ph-h3">Nulltillit, brukt på Claude</h3>
+  <p class="ph-zt-key"><span><span class="ph-dot ja" aria-hidden="true"></span>Håndheves her</span><span><span class="ph-dot delvis" aria-hidden="true"></span>Holder delvis</span></p>
+  <div class="ph-zt-wrap" tabindex="0" role="region" aria-label="Tabell over prinsippene">
+    <table class="ph-zt">
+      <caption class="sr">Hvor i oppgaven hvert prinsipp håndheves</caption>
+      <thead><tr><th scope="col">Prinsipp</th><?php foreach (Presentation::STAGES as $label): ?><th scope="col" class="c"><?= h($label) ?></th><?php endforeach ?><th scope="col" class="c">Status</th></tr></thead>
+      <tbody>
+        <?php foreach (Presentation::ZERO_TRUST as [$name, $how, $ok, $limit, $where]): ?>
+          <tr>
+            <th scope="row"><?= h($name) ?><small><?= h($how) ?></small><?php if ($limit !== ''): ?><small class="ph-mech-limit"><?= icon('triangle-alert') ?><span><?= h($limit) ?></span></small><?php endif ?></th>
+            <?php foreach (Presentation::STAGES as $stage => $label): $v = $where[$stage] ?? ''; ?>
+              <td class="c"><?php if ($v !== ''): ?><span class="ph-dot <?= $v ?>" aria-hidden="true"></span><?php endif ?><span class="sr"><?= $v === '' ? 'nei' : $v ?></span></td>
+            <?php endforeach ?>
+            <td class="c"><span class="ph-st st-<?= $verdict[$ok][0] ?>"><?= $verdict[$ok][1] ?></span></td>
+          </tr>
+        <?php endforeach ?>
+      </tbody>
+    </table>
+  </div>
+  <p class="ph-foot">Sjekket mot .claude/guard/guard.py og policy.json, installert eid av root i /etc/claude-code/guard, og vaktens 45 tester.</p>
+</section>
+
 <section class="ph-sec" id="sporsmal" aria-labelledby="h-sporsmal">
-  <p class="ph-kicker">7 Spørsmål</p>
+  <p class="ph-kicker">8 Spørsmål</p>
   <h2 id="h-sporsmal">Svar vi har klare</h2>
   <dl class="ph-qa">
     <?php foreach (Presentation::QA as [$q, $a, $where]): ?>

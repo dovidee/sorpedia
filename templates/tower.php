@@ -315,6 +315,8 @@ $labels = [
             'tourTitle' => t('Demotur uten last'), 'tourText' => t('Kjør bilen til et punkt du klikker på kartet, med samme vær, ferjer og veimeldinger som en ekte tur.'),
             'tourGo' => t('Velg mål på kartet'), 'tourCancel' => t('Avbryt'), 'tourPick' => t('Klikk i kartet der turen skal gå.'), 'tourStarted' => t('Turen er i gang.'),
             'backBase' => t('Kjør tilbake til basen i {city}'), 'simHq' => t('simulert avdeling, demo'), 'detour' => t('Kjører om, {road} er stengt'), 'detourAny' => t('Kjører om en stengt vei'),
+            'group' => t('{n} kjøretøy her: {list}. Velg for å zoome inn.'), 'groupNext' => t('{n} kjøretøy på samme sted: {list}. Velg for å gå til neste.'),
+            'layer' => t('Kjøretøy, demo'),
         ], 'demoStop' => t('Avslutt demo'), 'demoAsk' => t('Henter posisjonen din'), 'demoNoPos' => t('Fikk ikke posisjonen din. Klikk i kartet der leveringen skal komme.'), 'demoNote' => t('Simulert levering i hurtigtid. Posisjonen din avrundes til omtrent 100 m og lagres bare som demodata.'), 'demoLeft' => t('Ankomst om'), 'demoDone' => t('Levert'), 'demoYou' => t('Mottaker'), 'demoFail' => t('Demoleveringen kunne ikke startes.'), 'available' => t('Ledig last'), 'stale' => t('Gammel posisjon'), 'fresh' => t('Fersk'), 'noPos' => t('Ingen posisjon'),
         'estimate' => t('Estimert rute, ikke veien'), 'progress' => t('Fremdrift'), 'timeline' => t('Tider'), 'tz' => 'Europe/Oslo',
         'plannedDep' => t('Planlagt avgang'), 'actualDep' => t('Faktisk avgang'), 'lastPos' => t('Siste posisjon'), 'eta' => t('Beregnet ankomst'),
@@ -343,8 +345,8 @@ $cfg = ['csrf' => csrf(), 'lang' => $en ? 'en' : 'no', 'role' => $u['role'] ?? '
 <link rel="stylesheet" href="/assets/tower.css?v=<?= $v('tower.css') ?>">
 <link rel="stylesheet" href="/assets/tour.css?v=<?= $v('tour.css') ?>">
 <script type="importmap"><?= json_encode(['imports' => ['three' => '/assets/vendor/three.module.min.js'] + array_combine(
-    ['tower-lib', 'tower-insight', 'tower-desk', 'tower-soren', 'tower-overview', 'tower-sync', 'tower-drill'],
-    array_map(fn($m) => "/assets/$m.js?v=" . $v("$m.js"), ['tower-lib', 'tower-insight', 'tower-desk', 'tower-soren', 'tower-overview', 'tower-sync', 'tower-drill']))], JSON_UNESCAPED_SLASHES) ?></script>
+    ['tower-lib', 'tower-insight', 'tower-desk', 'tower-soren', 'tower-overview', 'tower-sync', 'tower-drill', 'tower-roads', 'tower-cars3d'],
+    array_map(fn($m) => "/assets/$m.js?v=" . $v("$m.js"), ['tower-lib', 'tower-insight', 'tower-desk', 'tower-soren', 'tower-overview', 'tower-sync', 'tower-drill', 'tower-roads', 'tower-cars3d']))], JSON_UNESCAPED_SLASHES) ?></script>
 <script type="module" src="/assets/tower.js?v=<?= $v('tower.js') ?>"></script>
 <script src="/assets/autodemo.js?v=<?= $v('autodemo.js') ?>" defer></script>
 </head>

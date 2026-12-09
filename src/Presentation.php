@@ -206,6 +206,40 @@ final class Presentation
         ['Om den blir lønnsom', 'Må avklares med Sør-Tres egne tall: salg av tilbehør, returer for pakkekjøp og henvendelser til kundeservice før og etter.', true],
     ];
 
+    /**
+     * How the coding agent that builds Sørpedia is kept in check, numbered as in the flow diagram of section Tillit.
+     * Each row: the mechanism, how the scope guard does it, 'ja' or 'delvis', the limit (empty when there is none) and an icon.
+     * Checked against .claude/guard/guard.py and policy.json (installed root-owned in /etc/claude-code/guard) and its tests.
+     * prov: actor=User; date=2026-12-09; from=chat request, each claim checked by Claude against .claude/guard/guard.py
+     */
+    public const TRUST = [
+        ['Ny kontrakt for hver melding', 'Hver melding fra brukeren gir en ny oppgavekontrakt med egen ID, ingen godkjente stier og et nytt utgangspunkt i git.', 'ja', 'Unntak: meldingen sier guard-continue, da fortsetter kontrakten.', 'message-circle'],
+        ['Gammel godkjenning gjelder ikke', 'Godkjenninger lagres bare i kontrakten for meldingen de ble gitt i, og den erstattes av neste melding. Et verktøykall fra en melding kontrakten ikke kjenner, stoppes før det kjører.', 'ja', '', 'key-round'],
+        ['Dokumenter og sletting krever godkjenning', 'Kode kan skrives uten å spørre. Et dokument (.md, .txt, .docx, .pdf og lignende) utenfor godkjente stier, en fil som slettes eller tømmes, og en endring som fjerner 30 linjer eller mer, spør brukeren før det kjører. Skrivemålene i en Bash-kommando leses ut og sjekkes på samme måte, og etter hver runde sammenlignes git-statusen med utgangspunktet.', 'delvis', 'Kodefiler har ingen grense for sti. Linjer som slettes med sed i en kommando, telles ikke. En skriving vakten ikke kan lese ut av kommandoen, spør brukeren. Ingenting rulles tilbake av seg selv.', 'scan'],
+        ['Verifisering må faktisk ha kjørt', 'Bare kommandoer på en fast liste teller (php tests/run.php, PHPStan, php -l, check_code.py og lignende), med bestått eller feilet fra selve kjøringen. Etter to feilede forsøk nektes flere.', 'ja', 'Listen sier hvilken kommando som kjørte, ikke at den tester det som ble endret.', 'clipboard-check'],
+        ['Påståtte endringer avstemmes mot git', 'Linjen Changed i sluttrapporten sammenlignes med git begge veier: en fil som nevnes uten å være endret, og en endret fil som ikke nevnes, avvises.', 'ja', '', 'git-merge'],
+        ['Det som ikke skjedde, lagres også', 'Kall vakten nektet og kall brukeren sa nei til, lagres som blokkert. Kommandoer som feilet, lagres med resultatet feilet. Alt skrives til provenance.jsonl for økten.', 'ja', '', 'ban'],
+        ['Sluttrapporten sjekkes mot bevis', 'Når Claude vil avslutte, kreves fire linjer: Changed, Verification, Scope og Status. COMPLETE avvises uten en bestått verifisering etter siste endring, og når endringer eller blokkerte skrivinger ikke er nevnt.', 'ja', 'Svaret sendes tilbake en gang. Er det fortsatt feil, slippes det gjennom og merkes NOT verified i loggen.', 'badge-check'],
+        ['Ingen utvidelser ingen ba om', 'Nye avhengigheter, endringer i databaseskjemaet, nye API-ruter, Docker- og CI-filer, underagenter, commit og push krever egen godkjenning fra brukeren.', 'delvis', 'Vakten kjenner igjen disse kategoriene, ikke en ny funksjon inne i en fil som allerede er godkjent. Det står bare som tekst i kontrakten.', 'blocks'],
+    ];
+
+    /** The hook events in the order they run for one task, as columns of the zero trust matrix. */
+    public const STAGES = ['melding' => 'Melding', 'for' => 'Før kall', 'etter' => 'Etter kall', 'runde' => 'Etter runden', 'slutt' => 'Avslutning'];
+
+    /**
+     * Zero trust applied to the coding agent: the principle, how the guard applies it, 'ja' or 'delvis', the limit, and per
+     * stage of STAGES whether the principle is enforced there ('ja') or only in part ('delvis').
+     * prov: actor=User; date=2026-12-09; from=chat request, each claim checked by Claude against .claude/guard/guard.py
+     */
+    public const ZERO_TRUST = [
+        ['Stol aldri, verifiser alltid', 'At Claude sier at noe er ferdig, godtas ikke. Rapporten sjekkes mot git og loggen over verifiseringer.', 'ja', '', ['etter' => 'ja', 'slutt' => 'ja']],
+        ['Minst mulig tilgang', 'En oppgave starter uten godkjente stier for dokumenter, og sletting spør brukeren. Commit og push er nektet.', 'delvis', 'Kodefiler kan skrives uten godkjenning, og verktøyene er de samme for alle oppgaver; lesing og søk er alltid tillatt.', ['melding' => 'ja', 'for' => 'delvis']],
+        ['Kontinuerlig kontroll', 'Før hvert verktøykall sjekkes vaktens egne filer mot en SHA-256-manifest, og kallet mot kontrakten. Etter hver runde sjekkes git.', 'ja', '', ['for' => 'ja', 'etter' => 'ja', 'runde' => 'ja']],
+        ['Uttrykkelig godkjenning', 'Hver melding får en ny kontrakt. Mer tilgang gis bare når brukeren skriver guard-scope eller guard-allow.', 'ja', '', ['melding' => 'ja', 'for' => 'ja']],
+        ['Sporbarhet', 'provenance.jsonl lagrer forespørsel, handlinger, blokkerte handlinger, svar, status og vaktens dom. Hvert verktøykall skrives også til en logg som bare kan legges til (chattr +a).', 'ja', '', ['for' => 'ja', 'etter' => 'ja', 'slutt' => 'ja']],
+        ['Feil lukker', 'Krasjer vakten før et verktøykall, stoppes kallet. Mangler beviset, avvises COMPLETE.', 'delvis', 'Ved avslutning sendes svaret tilbake en gang; deretter merkes det som ikke verifisert i stedet for å stoppes.', ['for' => 'ja', 'runde' => 'ja', 'slutt' => 'delvis']],
+    ];
+
     /** Likely questions and where the answer is in the hub. */
     public const QA = [
         ['Hvordan holdes dataene i takt?', 'Importen fra sor-tre.no kan kjøres på nytt uten duplikater, og WooCommerce-webhooks oppdaterer katalogen. Live-endringer går via events-tabellen og Server-Sent Events.', 'arkitektur'],

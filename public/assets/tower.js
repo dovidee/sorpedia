@@ -9,6 +9,8 @@ import { dock, greet } from 'tower-soren';
 import { showOverview, hideOverview } from 'tower-overview';
 import { createSync, sweep as sweepView } from 'tower-sync';
 import { tour } from './tour.js';
+import { roadNet, simClock, tripAt, tripLine, grouper, turn } from 'tower-roads';
+import { fleet3d } from 'tower-cars3d';
 
 const canEdit = ['ansatt', 'admin'].includes(cfg.role);
 const POLL_MS = 5000;
@@ -1244,10 +1246,18 @@ async function poll() {
   await load();
 }
 
-// ---------- Transport (DELIVERY.md 5.9). Markers sit at the latest stored position. Nothing is interpolated or animated. ----------
+// ---------- Transport (DELIVERY.md 5.9). Shipment markers sit at the latest stored position; the demo vehicles move on the simulation plan (Vehicle motion below). ----------
 const TR = L.tr;
-const T = { view: 'gulv', rows: [], land: null, path: '', sel: null, detail: null, vb: null };
+const T = { view: 'gulv', rows: [], land: null, path: '', sel: null, detail: null, vb: null, net: null };
 const svg = $('tw-svg');
+// The vehicles have their own SVG laid exactly over the map with the same view box: a vehicle that moves then repaints
+// only this small layer, never the land, roads and towns underneath
+const carSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+carSvg.setAttribute('class', 'tw-carsvg');
+carSvg.setAttribute('role', 'group');
+carSvg.setAttribute('aria-label', TR.sim.layer);
+carSvg.innerHTML = '<g id="tw-cars"></g>';
+svg.after(carSvg);
 const KM = 60; // svg units per degree of latitude
 const cosL = Math.cos((63 * Math.PI) / 180);
 const prj = (lat, lng) => [(lng - 4) * cosL * KM, (72 - lat) * KM];
@@ -1296,6 +1306,8 @@ async function landLoad() {
     <path class="tw-county" d="${m.counties.flatMap((c) => c.rings.map((r) => ring(r))).join('')}"/>
     <path class="tw-road r2" d="${m.roads.filter((r) => r.t === 2).map((r) => ring(r.p, false)).join('')}"/>
     <path class="tw-road r1" d="${m.roads.filter((r) => r.t === 1).map((r) => ring(r.p, false)).join('')}"/>`;
+  // The same roads as a network, so the demo vehicles drive on the road that is drawn
+  T.net = roadNet(m.roads, prj);
 }
 function placeLayer(s) {
   return T.land.places.map((p) => {
@@ -1438,10 +1450,16 @@ function ferryList(id) {
   }).join('')}</ul>`;
 }
 
+// What the map layer shows of the simulation besides the vehicles: when a tick leaves this the same, only the vehicle
+// layer is rebuilt, so the land, roads and towns are not drawn again once a second
+const mapSig = () => JSON.stringify([D.s?.id ?? null, D.s?.done ?? null, D.s?.detour?.length ?? 0, T.sel, SIM.veh, !!SIM.batch,
+  SIM.trips.filter((t) => !t.done && t.now.kind === 'ferje').map((t) => t.id)]);
+let drawnSig = '';
 function mapDraw() {
+  drawnSig = mapSig();
   const s = T.vb ? T.vb[2] / (svg.clientWidth || 600) : 1; // svg units per screen pixel: markers keep their size when zooming
   // The land is parsed once; only the layer on top of it is rebuilt on a draw
-  if (!svg.querySelector('#tw-land') && T.path) svg.innerHTML = `<g id="tw-land">${T.path}</g><g id="tw-dyn"></g><g id="tw-cars"></g><g id="tw-top"></g>`;
+  if (!svg.querySelector('#tw-land') && T.path) svg.innerHTML = `<g id="tw-land">${T.path}</g><g id="tw-dyn"></g><g id="tw-top"></g>`;
   // Labels are placed in priority order: the selected trip, then stores and vehicles, then the towns underneath
   LBL.length = 0;
   overlayRects();
@@ -1534,7 +1552,7 @@ function labelAt(x, y, w, h) {
 // that take part are marked with how many lines they fetch, and the stores holding lines no vehicle reaches get a red triangle.
 function vehLayer(s) {
   let h = '';
-  const m = 7 * s, sel = vehById(SIM.veh);
+  const sel = vehById(SIM.veh);
   if (sel && !sel.busy) {
     const [x, y] = prj(sel.lat, sel.lng), r = (SIM.ov?.radius ?? 60) / 111 * KM;
     h += `<circle class="tw-reach" cx="${x}" cy="${y}" r="${r}"/>`;
@@ -1553,100 +1571,86 @@ function vehLayer(s) {
       ${labelAt(x - textW(st.name, 10.5 * s) / 2, y + z - 6 * s, textW(st.name, 10.5 * s), 13 * s) ? `<text y="${z + 4 * s}" text-anchor="middle" style="font-size:${10.5 * s}px;stroke-width:${3 * s}px">${esc(st.name)}</text>` : ''}
       <title>Sør-Tre ${esc(st.name)}${st.real ? '' : ` (${esc(SM.simHq)})`}${cls ? `: ${esc(cls === 'miss' ? SM.missHere : SM.inReach)}` : ''}</title></g>`;
   }
-  // Vehicles closer than 30 screen pixels are fanned out round their common point, so each one can be seen and clicked
-  const at = SIM.vehicles.map((v) => { const t = v.busy ? tripOf(v.id) : null; return prj(t ? t.now.lat : v.lat, t ? t.now.lng : v.lng); });
-  const groups = [];
-  at.forEach(([x, y], i) => { const g = groups.find((o) => Math.hypot(o.x - x, o.y - y) < 30 * s); if (g) g.m.push(i); else groups.push({ x, y, m: [i] }); });
-  for (const g of groups) {
-    if (g.m.length < 2) continue;
-    const r = (14 + 4 * g.m.length) * s;
-    g.m.forEach((i, k) => { const a = (k / g.m.length) * 2 * Math.PI - Math.PI / 2; at[i] = [g.x + r * Math.cos(a), g.y + r * Math.sin(a)]; });
-  }
-  // The selected vehicle is labelled first; the others get their fleet number where it fits
-  const order = SIM.vehicles.map((v, i) => i).sort((a, b) => (SIM.vehicles[b].id === SIM.veh) - (SIM.vehicles[a].id === SIM.veh));
+  carsBuild();
+  return h;
+}
+
+// The vehicle nodes. Where each one stands, how big it is and whether it is part of a group is set on every frame by
+// placeCars(), so zooming and the clock never wait for a redraw. A vehicle keeps its last trip after arriving, so it
+// rests where the trip ended instead of falling back to an older stored position.
+function carsBuild() {
   CARS.length = 0;
-  // Every vehicle marker is taken before any label, so no label prints over a vehicle
-  at.forEach(([x, y]) => LBL.push([x - m * 2.4, y - m * 1.4, m * 4.8, m * 2.8]));
-  for (const i of order) {
-    const v = SIM.vehicles[i], t = v.busy ? tripOf(v.id) : null;
-    const [x, y] = at[i];
+  for (const v of SIM.vehicles) {
+    const last = tripOf(v.id), t = v.busy ? last : null;
     const lines = SIM.batch ? (SIM.ov?.assign.vehicles[v.id] ?? []) : [];
     const kept = lines.filter((l) => !SIM.drop.has(l.pick));
     const short = kept.some((l) => l.qty < l.want);
     const st = t ? (t.done ? 'levert' : t.delay ? 'forsinket' : 'underveis') : 'ledig';
     const on = v.id === SIM.veh, kind = t && !t.done ? t.now.kind : null;
-    const label = on && t && !t.done ? `${v.fleet_no} → ${t.now.to ?? ''}` : v.fleet_no;
-    const eta = on && t ? etaBox(t, x, y, s) : '';
-    const fs = 11 * s, show = labelAt(x + m * 2.6, y - fs * 0.7, textW(label, fs) + 4 * s, fs * 1.4);
+    const label = t && !t.done ? `${v.fleet_no} → ${t.now.to ?? ''}` : v.fleet_no;
     const tip = `${v.fleet_no}${t && !t.done ? `: ${t.now.from} → ${t.now.to}, ${SM.etaOk} ${hm(t.eta)}` : `, ${SM.free}`}`;
-    // On a ferry the vehicle rides a hull with a wake; waiting at the quay it gets a slow ring
-    const boat = kind === 'ferje' ? `<path class="hull" d="M${-m * 3.4},${m * 0.9} L${m * 3.4},${m * 0.9} L${m * 2.6},${m * 2.3} L${-m * 2.6},${m * 2.3}Z"/>
+    // Sizes are screen pixels: the node is scaled to the zoom as a whole
+    const m = 7;
+    // On a ferry the selected vehicle rides a hull with a wake; waiting at the quay it gets a slow ring
+    const boat = on && kind === 'ferje' ? `<path class="hull" d="M${-m * 3.4},${m * 0.9} L${m * 3.4},${m * 0.9} L${m * 2.6},${m * 2.3} L${-m * 2.6},${m * 2.3}Z"/>
       <path class="wake" d="M${-m * 3.6},${m * 1.8} q${-m * 1.2},${m * 0.5} ${-m * 2.6},0 M${-m * 3.6},${m * 1.4} q${-m * 1.5},${-m * 0.6} ${-m * 3},0"/>` : '';
-    const wait = kind === 'venter' ? `<circle class="wait" r="${m * 3}"/>` : '';
-    CARS.push({ id: v.id, x, y, label: `${TR.types[v.type] ?? v.type} ${v.fleet_no}, ${t ? TR.status[st] ?? st : SM.free}`,
+    const wait = on && kind === 'venter' ? `<circle class="wait" r="${m * 3}"/>` : '';
+    // A busy vehicle whose trip has not come with a tick yet waits hidden, instead of standing at its stored point first
+    CARS.push({ id: v.id, type: v.type, trip: last, hold: v.busy && !last, late: st === 'forsinket', fleet: v.fleet_no,
+      label: `${TR.types[v.type] ?? v.type} ${v.fleet_no}, ${t ? TR.status[st] ?? st : SM.free}`,
       cls: `tw-vh tw-car ${st} ${kind === 'ferje' ? 'onferry' : ''} ${on ? 'on' : ''} ${lines.length ? (kept.length ? 'pick' : 'dropped') : ''}`,
-      inner: `<title>${esc(tip)}</title>${wait}${boat}
-      ${t && !t.done && t.now.heading !== undefined ? `<path class="hd" d="M0,${-m * 2} L${m * 0.7},${-m * 1.1} L${-m * 0.7},${-m * 1.1}Z" transform="rotate(${+t.now.heading})"/>` : ''}
+      inner: `<title>${esc(tip)}</title><rect class="hit" x="-20" y="-14" width="40" height="28"/>${wait}${boat}
+      <g class="ico">${t && !t.done ? `<path class="hd" d="M0,${-m * 2} L${m * 0.7},${-m * 1.1} L${-m * 0.7},${-m * 1.1}Z"/>` : ''}
       <rect x="${-m * 2.4}" y="${-m * 1.4}" width="${m * 4.8}" height="${m * 2.8}" rx="${m * 0.5}"/>
-      <image href="${vehSrc(v.type)}" x="${-m * 2.2}" y="${-m * 1.6}" width="${m * 4.4}" height="${m * 3}" preserveAspectRatio="xMidYMid meet"/>
-      ${show ? `<text x="${m * 2.9}" y="${m * 0.5}" style="font-size:${fs}px;stroke-width:${3 * s}px">${esc(label)}</text>` : ''}${eta}
-      ${lines.length ? `<g class="tw-count ${short ? 'short' : ''}" transform="translate(${-m * 2.4},${-m * 2.6})"><rect width="${m * 4}" height="${m * 1.9}" rx="${m * 0.9}"/>
-        <text x="${m * 2}" y="${m * 1.35}" text-anchor="middle" style="font-size:${10 * s}px">${kept.length}/${lines.length}${short ? ' !' : ''}</text></g>` : ''}` });
+      <image href="${vehSrc(v.type)}" x="${-m * 2.2}" y="${-m * 1.6}" width="${m * 4.4}" height="${m * 3}" preserveAspectRatio="xMidYMid meet"/></g>
+      ${on ? `<text x="34" y="4" style="font-size:11px;stroke-width:3px">${esc(label)}</text>${t ? etaBox(t) : ''}` : ''}
+      ${lines.length ? `<g class="tw-count ${short ? 'short' : ''}" transform="translate(${-m * 2.4},${-m * 2.6 - 12})"><rect width="${m * 4}" height="${m * 1.9}" rx="${m * 0.9}"/>
+        <text x="${m * 2}" y="${m * 1.35}" text-anchor="middle" style="font-size:10px">${kept.length}/${lines.length}${short ? ' !' : ''}</text></g>` : ''}` });
   }
-  return h;
 }
 
-// The arrival box of the selected trip, inside the vehicle's own node so it moves with it. Sized from the text in the
-// box's own font; above the vehicle, or below it when something already sits above.
-function etaBox(t, x, y, s) {
-  const m = 7 * s, line = t.done ? TR.demoDone : `${SM.etaOk} ${hm(t.eta)}`, fs = 12 * s;
-  const bw = textW(line, fs, 'font', 700) + 16 * s, bh = fs * 1.9, gap = m * 1.4 + 4 * s;
-  const up = labelAt(x - bw / 2, y - gap - bh, bw, bh);
-  if (!up) LBL.push([x - bw / 2, y + gap, bw, bh]);
-  const top = up ? -gap - bh : gap;
-  return `<g class="tw-eta ${t.delay ? 'late' : ''}"><rect x="${-bw / 2}" y="${top}" width="${bw}" height="${bh}" rx="${m * 0.4}"/>
+// The arrival box of the selected trip, inside the vehicle's own node so it moves with it, above the vehicle (pixels)
+function etaBox(t) {
+  const line = t.done ? TR.demoDone : `${SM.etaOk} ${hm(t.eta)}`, fs = 12;
+  const bw = textW(line, fs, 'font', 700) + 16, bh = fs * 1.9, top = -34 - bh;
+  // --flip moves the box below the vehicle when the top of the map has no room for it (set per frame in placeCars)
+  return `<g class="tw-eta ${t.delay ? 'late' : ''}" style="--flip:${68 + bh}px" data-h="${34 + bh}"><rect x="${-bw / 2}" y="${top}" width="${bw}" height="${bh}" rx="3"/>
     <text y="${top + bh / 2}" dy=".35em" text-anchor="middle" style="font-size:${fs}px">${esc(line)}</text></g>`;
 }
 
-// Vehicles are kept as nodes between draws and moved with a CSS transform, so they glide from one simulation tick to
-// the next instead of jumping (no movement under reduced motion, see tower.css)
+// ---------- Vehicle motion (tower-roads.js, tower-cars3d.js) ----------
+// Each frame places every demo vehicle from its trip's plan on the page's estimate of the simulation clock, so a
+// vehicle drives along the road at the plan's speed instead of jumping once a second. Vehicles closer than a marker
+// on screen become one group marker with a count, which splits when they drive apart. Zoomed in, each vehicle is a
+// small 3D model on the road; zoomed out, the flat icon. Under reduced motion the clock only moves with the ticks.
 const CARS = [];
 const NS = 'http://www.w3.org/2000/svg';
-// Only a draw that follows a simulation tick may glide; zoom, fit, replay and the return to base jump
-let glide = false;
+const CLK = simClock();
+// Two groupings with their own memory: the flat icon is 34 pixels long, a 3D model up to 100
+const groupFlat = grouper(38, 48), groupDeep = grouper(110, 130);
+const POSE = new Map(); // vehicle id => {x, y, ang} in svg units, the heading eased round bends
+const NEAR_IN = 0.12, NEAR_OUT = 0.15; // svg units per screen pixel where the 3D models come in and go out (a view about 240 km wide)
+let carGen = 0, carKey = '', carRaf = 0, carT = 0, near = false, fleet = null, fleetTried = false;
 function patchCars() {
-  const g = svg.querySelector('#tw-cars');
+  const g = carSvg.querySelector('#tw-cars');
   if (!g) return;
-  const s = T.vb ? T.vb[2] / (svg.clientWidth || 600) : 1;
   const keep = new Set();
   for (const c of CARS) {
     let el = g.querySelector(`[data-veh="${c.id}"]`);
-    const at = `translate(${c.x.toFixed(2)}px, ${c.y.toFixed(2)}px)`;
     if (!el) {
       el = document.createElementNS(NS, 'g');
       el.dataset.veh = c.id;
       el.setAttribute('tabindex', '0');
       el.setAttribute('role', 'button');
-      el.style.transform = at;
       g.append(el);
     }
     el.setAttribute('class', c.cls);
     el.setAttribute('aria-label', c.label);
     // The inner nodes are kept between ticks, so the wait ring and the wake keep running
-    if (el._inner !== c.inner) { el.innerHTML = c.inner; el._inner = c.inner; }
-    const far = el._x === undefined || Math.hypot(c.x - el._x, c.y - el._y) / s > 80;
-    if (!glide || far) {
-      el.style.transition = 'none';
-      el.style.transform = at;
-      el.getBoundingClientRect(); // apply the jump before the transition comes back
-      el.style.transition = '';
-    } else el.style.transform = at;
-    el._x = c.x;
-    el._y = c.y;
+    if (el._inner !== c.inner) { el.innerHTML = c.inner; el._inner = c.inner; el._hd = el.querySelector('.hd'); el._hit = el.querySelector('.hit'); el._eta = el.querySelector('.tw-eta'); }
     keep.add(String(c.id));
   }
-  glide = false;
-  for (const el of [...g.children]) if (!keep.has(el.dataset.veh)) el.remove();
+  for (const el of [...g.children]) if (el.dataset.veh && !keep.has(el.dataset.veh)) el.remove();
   // The selected vehicle draws on top of the others
   const sel = g.querySelector('.tw-car.on');
   if (sel && sel !== g.lastElementChild) {
@@ -1654,6 +1658,168 @@ function patchCars() {
     g.append(sel);
     if (had) sel.focus({ preventScroll: true }); // moving a node blurs it
   }
+  carGen++;
+  runCars();
+}
+function runCars() {
+  if (!carRaf && T.view === 'transport' && !document.hidden) { carT = 0; carRaf = requestAnimationFrame(carFrame); }
+}
+function carFrame(t) {
+  carRaf = 0;
+  if (T.view !== 'transport' || document.hidden) return;
+  carRaf = requestAnimationFrame(carFrame);
+  const dt = carT ? Math.min(0.1, (t - carT) / 1000) : 1;
+  carT = t;
+  if (!T.vb) return;
+  const sim = reduce ? SIM.clock?.sim ?? null : CLK.now(t);
+  const key = `${T.vb.join(',')}|${sim}|${MAP.w}x${MAP.h}|${carGen}|${D.follow}`;
+  if (key === carKey) return; // nothing moved and the view is the same
+  carKey = key;
+  placeCars(sim, reduce ? 1 : dt);
+}
+function placeCars(sim, dt) {
+  const g = carSvg.querySelector('#tw-cars');
+  if (!g) return;
+  for (const c of CARS) {
+    if (c.hold) continue;
+    const v = vehById(c.id);
+    let p = c.trip && sim !== null ? tripAt(c.trip, sim - c.trip.t0, T.net, prj) : null;
+    if (!p) { const [x, y] = prj(v.lat, v.lng); p = { x, y, ang: null }; }
+    const prev = POSE.get(c.id);
+    POSE.set(c.id, { x: p.x, y: p.y, ang: p.ang === null ? prev?.ang ?? null : turn(prev?.ang, p.ang, dt) });
+  }
+  // Følg kjøretøy keeps the selected vehicle in the middle on every frame
+  const me = POSE.get(SIM.veh);
+  if (D.follow && D.s && me) {
+    const [, , w, h] = T.vb;
+    T.vb = [me.x - w / 2, me.y - h / 2, w, h];
+    svg.setAttribute('viewBox', T.vb.join(' '));
+  }
+  // svg units per screen pixel as the map fits its view box (keeping the aspect), so markers keep their size
+  const s = Math.max(T.vb[2] / (MAP.w || 600), T.vb[3] / (MAP.h || 400));
+  overlayFit();
+  near = near ? s < NEAR_OUT : s < NEAR_IN;
+  const deep = near && !!fleet;
+  g.classList.toggle('near', deep);
+  // Keyboard focus follows a vehicle into a group and out of it again (read before anything is hidden or removed)
+  const act = document.activeElement, had = g.contains(act) ? (act.dataset.veh ? [+act.dataset.veh] : act.dataset.group?.split('-').map(Number)) : null;
+  // The selected vehicle is never grouped, so its label, arrival box and follow view stay; the others group with the
+  // size of what is drawn: the flat icon, or the longer 3D model
+  const shown = CARS.filter((c) => !c.hold && POSE.has(c.id));
+  const groups = (deep ? groupDeep : groupFlat)(shown.filter((c) => c.id !== SIM.veh).map((c) => { const q = POSE.get(c.id); return { id: c.id, x: q.x / s, y: q.y / s }; }));
+  const solo = shown.filter((c) => c.id === SIM.veh).map((c) => c.id), seen = new Set();
+  for (const grp of groups) {
+    if (grp.length === 1) { solo.push(grp[0].id); continue; }
+    // A group stands on its first member, so that one does not move when others join or leave; its key is its members
+    const ids = grp.map((q) => q.id).sort((x, y) => x - y), key = ids.join('-');
+    seen.add(key);
+    let el = g.querySelector(`[data-group="${key}"]`);
+    if (!el) {
+      el = document.createElementNS(NS, 'g');
+      el.dataset.group = key;
+      el.setAttribute('tabindex', '0');
+      el.setAttribute('role', 'button');
+      g.prepend(el); // under the solo vehicles
+    }
+    const cs = ids.map((id) => CARS.find((c) => c.id === id)), pts = ids.map((id) => POSE.get(id));
+    const spread = Math.max(...pts.map((q) => Math.hypot(q.x - pts[0].x, q.y - pts[0].y)));
+    const text = fillIn(spread < 0.02 ? SM.groupNext : SM.group, { n: ids.length, list: cs.map((c) => c.fleet).join(', ') });
+    const cls = `tw-vh tw-group ${cs.some((c) => c.late) ? 'forsinket' : ''}`;
+    if (el._text !== text || el.getAttribute('class') !== cls) {
+      el.setAttribute('class', cls);
+      el.setAttribute('aria-label', text);
+      // The vehicle plate of the first member with the count on its corner, so it reads as vehicles, not as a number
+      el.innerHTML = `<rect x="-17" y="-10" width="34" height="20" rx="3.5"/><image href="${vehSrc(cs[0].type)}" x="-15.4" y="-11.2" width="30.8" height="21" preserveAspectRatio="xMidYMid meet"/>
+        <g class="n" transform="translate(17 -10)"><circle r="9"/><text dy=".35em" text-anchor="middle">${ids.length}</text></g>`;
+      el._text = text;
+    }
+    el.setAttribute('transform', `translate(${pts[0].x.toFixed(3)} ${pts[0].y.toFixed(3)}) scale(${s})`);
+  }
+  for (const el of g.querySelectorAll('[data-group]')) if (!seen.has(el.dataset.group)) el.remove();
+  const alone = new Set(solo);
+  for (const c of CARS) {
+    const el = g.querySelector(`[data-veh="${c.id}"]`);
+    if (!el) continue;
+    const show = alone.has(c.id);
+    if (el.style.display !== (show ? '' : 'none')) el.style.display = show ? '' : 'none';
+    if (!show) continue;
+    const q = POSE.get(c.id), deg = q.ang === null ? 0 : (q.ang * 180) / Math.PI;
+    el.setAttribute('transform', `translate(${q.x.toFixed(3)} ${q.y.toFixed(3)}) scale(${s})`);
+    if (el._hd && q.ang !== null) el._hd.setAttribute('transform', `rotate(${(deg + 90).toFixed(1)})`);
+    // The arrival box flips below the vehicle near the top of the map, where the weather badge sits
+    if (el._eta) {
+      const sy = (q.y - T.vb[1]) / s + (MAP.h - T.vb[3] / s) / 2, top = sy - +el._eta.dataset.h - (deep ? 18 : 0);
+      el._eta.classList.toggle('below', top < 48);
+    }
+    // The click target covers what is drawn: the flat icon, or the 3D model turned with the road
+    const hit = el._hit;
+    if (hit) {
+      const want = deep ? `-50,-22,100,44,rotate(${deg.toFixed(0)}) translate(0 -6)` : '-20,-14,40,28,';
+      if (hit._at !== want) {
+        const [x, y, w, h, tf] = want.split(',');
+        Object.entries({ x, y, width: w, height: h }).forEach(([k, v]) => hit.setAttribute(k, v));
+        tf ? hit.setAttribute('transform', tf) : hit.removeAttribute('transform');
+        hit._at = want;
+      }
+    }
+  }
+  if (had && !(g.contains(act) && act.style.display !== 'none')) {
+    const to = had.map((id) => g.querySelector(`[data-veh="${id}"]`)).find((el) => el && el.style.display !== 'none')
+      ?? [...g.querySelectorAll('[data-group]')].find((el) => el.dataset.group.split('-').some((id) => had.includes(+id)));
+    to?.focus({ preventScroll: true });
+  }
+  if (focusNext) {
+    const el = focusNext.map((id) => g.querySelector(`[data-veh="${id}"]`)).find((e) => e && e.style.display !== 'none');
+    if (el) { el.focus({ preventScroll: true }); focusNext = null; }
+  }
+  if (deep) {
+    fleet.draw(T.vb, s, CARS.filter((c) => alone.has(c.id)).map((c) => ({ id: c.id, type: c.type, ...POSE.get(c.id),
+      state: c.id === SIM.veh ? 'on' : c.late ? 'late' : c.trip && !c.trip.done ? '' : 'free' })), MAP);
+  } else if (fleet) fleet.clear();
+}
+// The map's box, kept by a ResizeObserver, so a frame never has to measure the page after it moved something
+const MAP = { x: 0, y: 0, w: 0, h: 0 };
+function mapMeasure() {
+  const r = svg.getBoundingClientRect(), p = $('tw-map').getBoundingClientRect();
+  Object.assign(MAP, { x: r.left - p.left, y: r.top - p.top, w: r.width, h: r.height });
+  carKey = '';
+}
+new ResizeObserver(mapMeasure).observe(svg);
+// The vehicle layer takes the map's place and view box
+let overlayAt = '';
+function overlayFit() {
+  const vb = T.vb.join(' ');
+  if (carSvg.getAttribute('viewBox') !== vb) carSvg.setAttribute('viewBox', vb);
+  const at = `${MAP.x},${MAP.y},${MAP.w},${MAP.h}`;
+  if (at === overlayAt) return;
+  overlayAt = at;
+  Object.assign(carSvg.style, { left: `${MAP.x}px`, top: `${MAP.y}px`, width: `${MAP.w}px`, height: `${MAP.h}px` });
+}
+// The 3D layer is made while the page is idle after the map has loaded, so zooming in never waits for it
+function fleetPrepare() {
+  if (fleetTried) return;
+  fleetTried = true;
+  (window.requestIdleCallback ?? ((f) => setTimeout(f, 300)))(() => { fleet = fleet3d($('tw-map'), svg, carSvg); carKey = ''; });
+}
+// A group zooms in until its members stand apart, and the keyboard focus goes to the first of them; members on the
+// very same spot are selected one after the other
+let focusNext = null;
+function groupOpen(key) {
+  const ids = key.split('-').map(Number), pts = ids.map((id) => POSE.get(id)).filter(Boolean);
+  if (!pts.length) return;
+  const xs = pts.map((p) => p.x), ys = pts.map((p) => p.y), spread = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys));
+  const W = MAP.w || 600, [, , w] = T.vb, want = (spread * W) / 90; // members about 90 pixels apart
+  if (spread < 0.02 || want >= w * 0.95) {
+    const i = ids.indexOf(SIM.veh);
+    vehSelect(ids[(i + 1) % ids.length]);
+    focusNext = [ids[(i + 1) % ids.length]];
+    return;
+  }
+  setFollow(false);
+  focusNext = ids;
+  const cx = (Math.max(...xs) + Math.min(...xs)) / 2, cy = (Math.max(...ys) + Math.min(...ys)) / 2, f = want / w;
+  setVB([cx - (w * f) / 2, cy - (T.vb[3] * f) / 2, w * f, T.vb[3] * f]);
+  scheduleDraw();
 }
 
 // Ferry crossings in use: every vehicle on a ferry right now gets its crossing drawn with a moving wake
@@ -1679,7 +1845,7 @@ function demoLayer(s) {
     const [a, b] = [prj(...f.a), prj(...f.b)];
     h += `<g class="tw-simferry"><line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}"/><title>${esc(SM.ferry)}</title></g>`;
   }
-  h += `<polyline class="tw-route on" points="${t.stops.map((p) => prj(p.lat, p.lng).join(',')).join(' ')}"/>`;
+  h += `<polyline class="tw-route on" points="${tripLine(t, T.net, prj).map((p) => p.map((n) => n.toFixed(2)).join(',')).join(' ')}"/>`;
   for (const p of t.stops.filter((x) => x.kind === 'hent' || x.kind === 'start')) {
     const [px, py] = prj(p.lat, p.lng);
     const w = textW(p.name, 10 * s);
@@ -1733,7 +1899,7 @@ function centerOn(lat, lng) {
 function setFollow(on) {
   D.follow = on;
   followBtn.setAttribute('aria-pressed', String(on));
-  if (on && D.s) { centerOn(D.s.now.lat, D.s.now.lng); mapDraw(); }
+  if (on && D.s) { carKey = ''; mapDraw(); } // the next frame centres on the vehicle
 }
 
 // The vehicle panel in the inspector: its trip with where, weather, ETA, delay reasons and notes, each with its source;
@@ -1813,7 +1979,8 @@ function simApply(r) {
   SIM.trips = r.trips;
   for (const t of r.trips) {
     const seen = SIM.seen.get(t.id);
-    if (seen !== undefined) for (const n of t.notes.slice(seen)) toast(n, t);
+    // Every note of the selected vehicle's trip; of the others only the arrival, so playing the clock stays calm
+    if (seen !== undefined) for (const n of t.notes.slice(seen)) if (t.vehicle === SIM.veh || n.key === 'levert') toast(n, t);
     SIM.seen.set(t.id, t.notes.length);
     // The shipment row moves on the position the tick just wrote
     const row = T.rows.find((x) => x.id === t.id);
@@ -1822,24 +1989,33 @@ function simApply(r) {
   const v = vehById(SIM.veh);
   D.s = v?.busy ? tripOf(v.id) : null;
   D.id = D.s?.id ?? null;
-  if (D.follow && D.s) centerOn(D.s.now.lat, D.s.now.lng);
   followBtn.hidden = !D.s;
+  CLK.sync(r.clock);
   simPanel();
   inspector();
-  glide = true;
-  scheduleDraw();
+  if (mapSig() !== drawnSig) scheduleDraw();
+  else { carsBuild(); patchCars(); weatherMood(); }
 }
-async function simTick() {
-  if (T.view !== 'transport' || document.hidden || SIM.busy) return;
-  const r = await post('/api/tarn/sim/tick').catch(() => null);
-  if (!r?.ok) return;
-  const s = await r.json();
+// One tick at a time: a slow answer must not arrive after a newer one and set the clock back. A caller that needs the
+// state after its own change (a new trip, an order) waits for the tick in flight and then asks again.
+let tickP = null;
+async function simTick(fresh = false) {
+  if (fresh && tickP) await tickP;
+  if (T.view !== 'transport' || document.hidden || SIM.busy || tickP) return;
+  const asked = ctl;
+  tickP = post('/api/tarn/sim/tick').then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const s = await tickP;
+  tickP = null;
+  if (!s || asked !== ctl) return;
   const arrived = s.trips.some((t) => t.done && !SIM.trips.find((x) => x.id === t.id)?.done);
   simApply(s);
   // The vehicle list and the order list are read again when a trip ends and every fifteenth tick
   if (arrived || ++SIM.n % 15 === 0) { await Promise.all([transport(), orderLoad()]); if (arrived) throughput(); }
 }
+// A tick asked before a play, pause or speed change may come back after it with the old clock; it is dropped
+let ctl = 0;
 async function simControl(body) {
+  ctl++;
   const r = await post('/api/tarn/sim/styr', body);
   if (r.ok) simApply(await r.json());
 }
@@ -1875,7 +2051,7 @@ async function order(plan) {
   SIM.drop.clear();
   SIM.chosen.clear();
   await Promise.all([transport(), orderLoad()]);
-  await simTick();
+  await simTick(true);
   inspector();
 }
 function pickMode(on) {
@@ -1886,7 +2062,7 @@ function pickMode(on) {
 }
 demoMsg.addEventListener('click', (e) => { if (e.target.closest('[data-pick-cancel]')) pickMode(false); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && SIM.pick) pickMode(false); });
-svg.addEventListener('contextmenu', (e) => { if (SIM.pick) { e.preventDefault(); pickMode(false); } });
+for (const el of [svg, carSvg]) el.addEventListener('contextmenu', (e) => { if (SIM.pick) { e.preventDefault(); pickMode(false); } });
 async function tourTo(lat, lng) {
   SIM.pick = false;
   svg.classList.remove('pick');
@@ -1895,7 +2071,7 @@ async function tourTo(lat, lng) {
   demoSay(SM.tourStarted);
   await transport();
   if (SIM.clock?.paused) await simControl({ what: 'play' });
-  await simTick();
+  await simTick(true);
   if (D.s) fit(D.s.stops.map((p) => prj(p.lat, p.lng)), 0.12);
   mapDraw();
 }
@@ -1929,7 +2105,7 @@ $('tw-inspect').addEventListener('click', async (e) => {
     SIM.seen.delete(+b.dataset.replay);
     $('tw-toasts').innerHTML = '';
     if (SIM.clock?.paused) await simControl({ what: 'play' });
-    simApply(await (await post('/api/tarn/sim/tick')).json());
+    await simTick(true);
     await transport();
   } else if (b.dataset.note && D.s) {
     // A notification leads to the place it happened, without changing the zoom
@@ -1966,7 +2142,7 @@ function simStart() {
 }
 
 // Drawing is batched to one frame, so a burst of wheel steps or ticks costs one redraw
-let drawQueued = false, zoomRest = 0;
+let drawQueued = false;
 function scheduleDraw() {
   if (drawQueued) return;
   drawQueued = true;
@@ -1989,32 +2165,38 @@ svg.addEventListener('pointermove', (e) => {
   svg.setAttribute('viewBox', T.vb.join(' '));
 });
 svg.addEventListener('pointerup', () => { pan = null; svg.classList.remove('drag'); });
-svg.addEventListener('wheel', (e) => {
+const onWheel = (e) => {
   if (!T.vb) return;
   e.preventDefault();
   const r = svg.getBoundingClientRect(), f = e.deltaY > 0 ? 1.2 : 1 / 1.2, [x, y, w, h] = T.vb;
   const px = x + ((e.clientX - r.left) / r.width) * w, py = y + ((e.clientY - r.top) / r.height) * h;
   // Following keeps the van in the middle while zooming; otherwise the zoom goes towards the pointer
-  const [cx, cy] = D.follow && D.s ? prj(D.s.now.lat, D.s.now.lng) : [px, py];
-  T.vb = D.follow && D.s ? [cx - (w * f) / 2, cy - (h * f) / 2, w * f, h * f] : [px - (px - x) * f, py - (py - y) * f, w * f, h * f];
+  const me = D.follow && D.s ? POSE.get(SIM.veh) : null, [cx, cy] = me ? [me.x, me.y] : [px, py];
+  T.vb = me ? [cx - (w * f) / 2, cy - (h * f) / 2, w * f, h * f] : [px - (px - x) * f, py - (py - y) * f, w * f, h * f];
   svg.setAttribute('viewBox', T.vb.join(' '));
-  // Markers are rebuilt once the wheel rests, not on every step, so zooming stays smooth with many vehicles
-  clearTimeout(zoomRest);
-  zoomRest = setTimeout(scheduleDraw, 120);
-}, { passive: false });
-svg.addEventListener('click', (e) => {
+  // Every marker follows the zoom on the next frame (one redraw per frame however fast the wheel turns), so nothing is
+  // drawn at the old size while the wheel or trackpad moves
+  scheduleDraw();
+};
+const onClick = (e) => {
   const g = e.target.closest('.tw-vh');
-  if (g) { g.dataset.veh ? vehSelect(+g.dataset.veh) : shipSelect(+g.dataset.ship); return; }
+  if (g) { g.dataset.group ? groupOpen(g.dataset.group) : g.dataset.veh ? vehSelect(+g.dataset.veh) : shipSelect(+g.dataset.ship); return; }
   // In pick mode a click (not a drag) on the map sets the destination of the demo trip
   if (!SIM.pick || !T.vb || (ptr && Math.hypot(e.clientX - ptr[0], e.clientY - ptr[1]) > 5)) return;
   const b = svg.getBoundingClientRect(), [x0, y0, w, h] = T.vb;
   const x = x0 + ((e.clientX - b.left) / b.width) * w, y = y0 + ((e.clientY - b.top) / b.height) * h;
   tourTo(72 - y / KM, x / (cosL * KM) + 4);
-});
-svg.addEventListener('keydown', (e) => {
+};
+const onKey = (e) => {
   const g = e.target.closest('.tw-vh');
-  if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); g.dataset.veh ? vehSelect(+g.dataset.veh) : shipSelect(+g.dataset.ship); }
-});
+  if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); g.dataset.group ? groupOpen(g.dataset.group) : g.dataset.veh ? vehSelect(+g.dataset.veh) : shipSelect(+g.dataset.ship); }
+};
+// The vehicle layer lies over the map, so it takes the same wheel, clicks and keys
+for (const el of [svg, carSvg]) {
+  el.addEventListener('wheel', onWheel, { passive: false });
+  el.addEventListener('click', onClick);
+  el.addEventListener('keydown', onKey);
+}
 document.querySelectorAll('[data-fit]').forEach((b) => b.addEventListener('click', () => { if (T.land) { setFollow(false); FIT[b.dataset.fit](); mapDraw(); } }));
 
 async function transport() {
@@ -2033,6 +2215,7 @@ async function transport() {
     return;
   }
   if (!T.vb) FIT.all();
+  fleetPrepare();
   document.querySelector('.tw-demo-big').hidden = !T.rows.some((r) => +r.is_demo);
   mapDraw();
   if (T.sel === null) inspector();
@@ -2316,7 +2499,9 @@ staffStream.addEventListener('message', () => {
 
 // The floor is live from the first read: products and shipments rest where their state puts them, nothing is replayed
 function intro() {}
-document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { poll(); runCars(); } });
+// The 3D vehicles take their colours from the theme tokens
+new MutationObserver(() => { fleet?.retheme(); carKey = ''; }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
 // The floor builds itself the first time it is shown (tower-sync.js); parcels and counts come from this first request
 const sync = createSync({ THREE, gl, scene, camera, structure: STRUCTURE, parcels: [fill, frame, solid, ring], hemi, sun, grid, slats,

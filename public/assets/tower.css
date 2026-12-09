@@ -876,10 +876,10 @@ a.tw-btn { text-decoration: none; display: inline-flex; align-items: center; }
 @media (max-width: 700px) { .tw-sim { left: 8px; bottom: 8px; width: calc(100% - 16px); padding: var(--s2); } .tw-sim .tw-sim-row + .tw-sim-row, .tw-sim .tw-sim-src { display: none; } .tw-sim.open .tw-sim-row + .tw-sim-row, .tw-sim.open .tw-sim-src { display: flex; } .tw-toasts { top: auto; bottom: 120px; right: 8px; } }
 
 /* Feature 043: demo vehicles, reach, stores, the order list and the sources of what the simulation says */
-.tw-car.ledig rect { stroke: var(--faint); stroke-dasharray: 3 2; }
-.tw-car.pick rect { stroke: var(--accent); stroke-width: 3; }
+.tw-car.ledig .ico rect { stroke: var(--faint); stroke-dasharray: 3 2; }
+.tw-car.pick .ico rect { stroke: var(--accent); stroke-width: 3; }
 .tw-car.dropped { opacity: .45; }
-.tw-car.on rect { stroke: var(--accent); stroke-width: 3; }
+.tw-car.on .ico rect { stroke: var(--accent); stroke-width: 3; }
 .tw-vh .tw-count rect { fill: var(--accent); stroke: none; }
 .tw-vh .tw-count text { fill: var(--on-accent); font-weight: 700; stroke: none; }
 .tw-vh .tw-count.short rect { fill: var(--red); }
@@ -962,11 +962,27 @@ a.tw-btn { color: var(--ink); }
 .tw-soren-btn[aria-expanded="true"] { border-color: var(--accent); color: var(--accent); }
 .tw-notes button:hover { color: var(--accent); }
 
-/* Transport motion (feature 043): vehicles glide between simulation ticks, a vehicle on a ferry rides a hull with a
-   wake, a crossing in use has a moving wake, a vehicle waiting at a quay has a slow ring, and a closed road the trip
-   drives round is red with the closure mark. All spatial motion stops under reduced motion. */
-.tw-car { transition: transform 1s linear; }
-#tw-svg.drag .tw-car { transition: none; }
+/* Transport motion (feature 043): vehicles are placed on every frame by tower.js (no CSS transition), the selected
+   vehicle on a ferry rides a hull with a wake, a crossing in use has a moving wake, the selected vehicle waiting at a
+   quay has a slow ring, and a closed road the trip drives round is red with the closure mark. All spatial motion stops
+   under reduced motion. */
+#tw-cars .hit { fill: transparent; stroke: none; }
+/* Zoomed in, the 3D model on the canvas over the map stands where the flat icon was; the node keeps the click target,
+   the focus ring, the label and the arrival box */
+#tw-cars.near .ico { display: none; }
+.tw-cars3d { position: absolute; pointer-events: none; }
+/* Its own compositing layer: a moving vehicle repaints only this layer, never the land path under it */
+.tw-map .tw-carsvg { position: absolute; pointer-events: none; overflow: hidden; will-change: transform; background: none; cursor: auto; }
+.tw-carsvg .tw-vh { pointer-events: auto; }
+/* Vehicles closer than a marker on screen are one group with a count */
+.tw-group .n circle { fill: var(--ink); stroke: var(--map-halo); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.tw-group .n text { fill: var(--bg); font-size: 11px; font-weight: 700; stroke: none; }
+.tw-group.forsinket > rect { stroke: var(--red); stroke-width: 3; }
+/* Zoomed in, the label and the arrival box of the selected vehicle make room for the taller and longer 3D model */
+#tw-cars.near .tw-eta { transform: translateY(-40px); }
+.tw-eta.below { transform: translateY(var(--flip)); }
+#tw-cars.near .tw-eta.below { transform: translateY(calc(var(--flip) + 40px)); }
+#tw-cars.near .tw-car > text { transform: translateX(36px); }
 .tw-car .hull { fill: var(--info); stroke: var(--map-halo); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .tw-car .wake { fill: none; stroke: var(--info); stroke-width: 1.5; stroke-linecap: round; opacity: .7; vector-effect: non-scaling-stroke; stroke-dasharray: 3 3; }
 .tw-car .wait { fill: none; stroke: var(--amber); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
@@ -983,7 +999,6 @@ a.tw-btn { color: var(--ink); }
 }
 @keyframes tw-wake { to { stroke-dashoffset: -9; } }
 @keyframes tw-wait { from { opacity: .9; transform: scale(.6); } to { opacity: 0; transform: scale(1.2); } }
-@media (prefers-reduced-motion: reduce) { .tw-car { transition: none; } }
 
 /* Innsikt in tabs (feature 043): the week's figures stay on top, one part below at a time */
 

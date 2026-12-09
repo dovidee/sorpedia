@@ -1,0 +1,75 @@
+{
+  "version": 1,
+  "state_root": "~/.local/state/claude-guard",
+  "settings_file": "/etc/claude-code/managed-settings.json",
+  "max_verification_attempts": 2,
+  "max_stop_blocks": 1,
+  "explicit_exclusions": [
+    "Unrequested features, abstractions, files, endpoints, dependencies, schema changes and refactors",
+    "Design reviews, pre-flight documents, profiling and repeated screenshot rounds unless requested"
+  ],
+  "always_writable": ["/tmp/**", "/dev/null", "/dev/stdout", "/dev/stderr"],
+  "ask_extensions": [".md", ".markdown", ".mdx", ".txt", ".text", ".rst", ".adoc", ".org", ".tex", ".rtf", ".odt",
+                     ".ods", ".odp", ".doc", ".docx", ".xls", ".xlsx", ".ppt", ".pptx", ".pdf", ".csv", ".tsv",
+                     ".epub", ".pages", ".key", ".numbers"],
+  "max_deleted_lines": 30,
+  "protected": ["@GUARD_DIR@", "@GUARD_DIR@/**", "@STATE_ROOT@", "@STATE_ROOT@/**", "**/.claude/guard/**"],
+  "config_ask": [
+    "/etc/claude-code/**",
+    "~/.claude/settings.json",
+    "~/.claude/settings.local.json",
+    "~/.claude/hooks/**",
+    "~/.claude/agents/**",
+    "**/.claude/settings.json",
+    "**/.claude/settings.local.json",
+    "**/.claude/hooks/**",
+    "**/CLAUDE.md"
+  ],
+  "categories": {
+    "deps": {
+      "paths": ["**/package.json", "**/package-lock.json", "**/yarn.lock", "**/pnpm-lock.yaml", "**/composer.json",
+                "**/composer.lock", "**/requirements*.txt", "**/pyproject.toml", "**/poetry.lock", "**/Pipfile",
+                "**/Pipfile.lock", "**/go.mod", "**/go.sum", "**/Cargo.toml", "**/Cargo.lock", "**/Gemfile",
+                "**/Gemfile.lock"],
+      "commands": ["^(npm|pnpm|yarn|bun)\\s+(i|install|add|remove|uninstall|update|upgrade|up)\\b",
+                   "^pip3?\\s+install\\b", "^python3?\\s+-m\\s+pip\\s+install\\b",
+                   "^composer\\s+(require|install|update|remove)\\b", "^cargo\\s+(add|install)\\b",
+                   "^go\\s+(get|install)\\b", "^gem\\s+install\\b", "^(apt|apt-get|brew|dnf|yum|snap)\\s+install\\b"]
+    },
+    "schema": {
+      "paths": ["**/migrations/**", "**/*.sql"],
+      "content": ["(?i)\\b(create|alter|drop)\\s+(table|index|view)\\b"]
+    },
+    "endpoint": {
+      "content": ["route\\(\\s*['\"](GET|POST|PUT|PATCH|DELETE)['\"]",
+                  "\\b(app|router)\\.(get|post|put|patch|delete)\\(",
+                  "@(app|router)\\.(get|post|put|patch|delete|route)\\("]
+    },
+    "architecture": {
+      "paths": ["**/docker-compose*.yml", "**/Dockerfile", "**/.github/workflows/**", "**/crontab*"]
+    }
+  },
+  "git": {
+    "history": ["reset", "clean", "checkout", "restore", "stash", "switch", "rebase", "reflog", "gc", "prune",
+                "worktree", "filter-branch", "filter-repo", "update-ref"],
+    "publish": ["commit", "push", "merge", "pull", "cherry-pick", "revert", "am", "commit-tree"],
+    "publish_commands": ["^gh\\s+(pr\\s+(create|merge)|release\\s+create|repo\\s+create)\\b",
+                         "^(npm|pnpm|yarn)\\s+publish\\b", "^twine\\s+upload\\b", "^cargo\\s+publish\\b",
+                         "^gem\\s+push\\b"]
+  },
+  "agent_tools": ["Agent", "Task"],
+  "verification": [
+    "^php\\s+-l\\b",
+    "^php\\s+(tests|evals)/run\\.php\\b",
+    "^php\\s+-d\\s+\\S+\\s+tools/phpstan\\.phar\\s+analyse\\b",
+    "^python3?\\s+(-I\\s+)?\\S*check_(code|docs)\\.py\\b",
+    "^(npm|pnpm|yarn)\\s+(run\\s+)?test\\b",
+    "^(python3?\\s+-m\\s+)?pytest\\b",
+    "^python3?\\s+(-I\\s+)?-m\\s+unittest\\b",
+    "^go\\s+test\\b",
+    "^cargo\\s+test\\b",
+    "^make\\s+(test|check)\\b",
+    "^node\\s+--check\\b",
+    "^curl\\s+(?=.*(\\s-[A-Za-z]*f[A-Za-z]*\\s|\\s--fail\\b)).*\\b(localhost|127\\.0\\.0\\.1)\\b"
+  ]
+}
