@@ -238,7 +238,6 @@ body { overflow-x: clip; }
 .theme-index .txt { display: flex; flex-direction: column; gap: var(--space-1); }
 .theme-index .txt b { font: 700 1.2rem/1.2 var(--font-ui); letter-spacing: -.01em; }
 .theme-index .txt > span { color: var(--muted); font-size: .9rem; line-height: 1.5; }
-.theme-index .keys { margin-top: var(--space-1); font: 600 .85rem/1.4 var(--font-ui); color: var(--category-muted); }
 .theme-index .go { color: var(--muted); transition: transform var(--dur-hover) var(--ease-out), color var(--dur-hover) var(--ease-standard); }
 .theme-index a:hover .go, .theme-index a:focus-visible .go { color: var(--ink); transform: translateX(var(--space-1)); }
 .theme-index a:hover .txt b { text-decoration: underline; text-decoration-thickness: 1px; text-decoration-color: var(--category-accent); text-underline-offset: .2em; }
@@ -474,8 +473,12 @@ body { overflow-x: clip; }
 .cart .num { text-align: right; white-space: nowrap; }
 .cart .sum td { font-weight: 700; font-size: 1.1rem; }
 .qty input { width: 64px; padding: 6px; font: inherit; }
-.stack { display: grid; gap: 10px; } .stack input { width: 100%; padding: 10px; font: inherit; border: 1px solid var(--line); border-radius: var(--radius); }
-.demo-users tr { cursor: pointer; } .demo-users tr:hover { background: var(--bg); }
+.stack { display: grid; gap: 10px; } .stack input:not([type="checkbox"], [type="radio"]) { width: 100%; padding: 10px; font: inherit; border: 1px solid var(--line); border-radius: var(--radius); }
+.demo-logins { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.demo-logins li { border-bottom: 1px solid var(--line); }
+.demo-logins button { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-1) var(--space-3); width: 100%; min-height: 44px; padding: var(--space-2); background: none; border: 0; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.demo-logins button:hover, .demo-logins button:focus-visible { background: var(--raise); }
+.demo-logins button span { color: var(--muted); font-size: .9rem; }
 .empty { text-align: center; padding: 30px 0; }
 .foot { color: var(--muted); font-size: .8rem; margin-top: var(--section); padding-bottom: var(--space-10); }
 .foot > p { margin: 0; padding-top: var(--space-6); border-top: 1px solid var(--line); }
@@ -933,8 +936,9 @@ h2 .i { vertical-align: -.12em; color: var(--brand); }
 .ga-row .btn { display: inline-flex; align-items: center; gap: 6px; }
 .ga-row .i { width: 16px; height: 16px; }
 .ga-no { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }
-.ga-no label { display: grid; gap: 4px; flex: 1 1 280px; font-size: .9rem; }
-.ga-no input { max-width: 100%; padding: 8px 10px; font: inherit; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--ink); }
+.ga-no label { flex-basis: 100%; font-size: .9rem; }
+.ga-pick { position: relative; flex: 1 1 280px; }
+.ga-no input { width: 100%; padding: 8px 10px; font: inherit; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--ink); }
 
 /* Own orders and error reports in Innstillinger */
 .acct-list { list-style: none; margin: 0; padding: 0; }

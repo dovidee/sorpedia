@@ -46,6 +46,6 @@ foreach (Catalog::cards(array_map(fn($l) => (int) $l['product_id'], $o['lines'])
   </section>
 
   <?php if ($verified): ?>
-    <p class="note"><?= t('Du er verifisert kjøper. Gå til et produkt du har kjøpt og velg <b>Åpen (Sørpedia)</b> under spesifikasjoner for å fylle inn det som mangler, eller skriv en anmeldelse.') ?></p>
+    <p class="note"><?= t('Du er verifisert kjøper. Gå til et produkt du har kjøpt og velg <b>Åpen (alt vi vet)</b> under spesifikasjoner for å fylle inn det som mangler, eller skriv en anmeldelse.') ?></p>
   <?php endif ?>
 </div>

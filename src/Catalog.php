@@ -141,20 +141,6 @@ final class Catalog
     }
 
     /**
-     * The attributes products in a theme can be compared on: facet keys that Sør-Tre states (verified version,
-     * source sortre) for at least $min products, most stated first. Counted from the database.
-     */
-    public static function compareKeys(string $theme, int $min = 4, int $limit = 6): array
-    {
-        $st = db()->prepare("SELECT k.`key`, k.label, k.unit, COUNT(DISTINCT v.product_id) n
-            FROM spec_keys k JOIN spec_values v ON v.`key` = k.`key` AND v.version = 'verifisert' AND v.source = 'sortre'
-            JOIN products p ON p.id = v.product_id AND p.theme = ?
-            WHERE k.is_facet = 1 GROUP BY k.`key`, k.label, k.unit HAVING n >= ? ORDER BY n DESC, k.sort LIMIT " . (int) $limit);
-        $st->execute([$theme, $min]);
-        return $st->fetchAll();
-    }
-
-    /**
      * Facets for a theme. Which groups exist is decided by the whole theme, but the values and counts
      * in each group come from the products that match every other active filter, so an option that
      * would give zero hits disappears. Checked values always stay visible so they can be unchecked.

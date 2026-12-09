@@ -162,28 +162,29 @@ function stars(float $avg): string
 const SOURCE_LABEL = [
     'sortre' => ['Sør-Tre', 'Står i Sør-Tre sin produkttekst'],
     'ansatt' => ['Ansatt', 'Kontrollert og godkjent av en ansatt'],
-    'utledet' => ['Utledet', 'Tolket automatisk fra produktteksten, ikke kontrollert'],
+    'utledet' => ['Tolket fra teksten', 'Tolket automatisk fra produktteksten, ikke kontrollert'],
     'bruker' => ['Kjøper', 'Lagt inn av en verifisert kjøper, ikke kontrollert av Sør-Tre'],
 ];
 
-function source_badge(string $source, ?string $evidence = null): string
+/** $label replaces the source's own label where the value comes from somewhere more specific (a rule over the product type). */
+function source_badge(string $source, ?string $evidence = null, ?string $label = null): string
 {
-    [$label, $tip] = SOURCE_LABEL[$source];
-    [$label, $tip] = [t($label), t($tip)];
-    $title = $tip . ($evidence ? '. ' . t('Kilde') . ": $evidence" : '');
-    return '<span class="src src-' . h($source) . '" title="' . h($title) . '">' . h($label) . '</span>';
+    [$own, $tip] = SOURCE_LABEL[$source];
+    // An overriding label comes with its own explanation in $evidence, which then replaces the source's generic one
+    $title = $label !== null && $evidence ? $evidence : t($tip) . ($evidence ? '. ' . t('Kilde') . ": $evidence" : '');
+    return '<span class="src src-' . h($source) . '" title="' . h($title) . '">' . h($label ?? t($own)) . '</span>';
 }
 
 /** The accessory groups on the product page (specs/047): icon, heading and what the group means, in this order. */
 const FIT_GROUPS = [
-    'passer' => ['check', 'Passer', 'Sør-Tre har dokumentert at disse passer, eller en regel over oppgitte verdier viser det.'],
+    'passer' => ['check', 'Passer', 'Sør-Tre har dokumentert at disse passer, eller vi vurderer det ut fra produkttypen eller verdiene Sør-Tre oppgir.'],
     'ukjent' => ['circle-help', 'Ukjent', 'Ingen har sjekket om disse passer. Det betyr ikke at de ikke passer. Spør før du kjøper.'],
     'ikke' => ['ban', 'Passer ikke', 'Sør-Tre har dokumentert at disse ikke passer.'],
 ];
 
 const LEVEL_LABEL = [
     'dokumentert' => 'Dokumentert',
-    'regelutledet' => 'Regel',
+    'regelutledet' => 'Vår vurdering',
     'antatt' => 'Kjøpt sammen',
 ];
 

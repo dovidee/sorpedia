@@ -45,10 +45,15 @@ $hidden = implode('', array_map(fn($k, $v) => '<input type="hidden" name="a[' . 
         <button class="btn small ghost"><?= icon('check') ?><?= t('Ja: {name}', ['name' => h(mb_strimwidth($c['name'], 0, 38, '…'))]) ?></button></form>
     <?php endforeach ?>
   </div>
-  <form method="post" action="/guide/svar" class="ga-no"><?= csrf_field() . $hidden ?>
-    <label><?= t('Nei, jeg lette etter:') ?>
-      <input name="wanted" required maxlength="120" autocomplete="off"></label>
-    <button class="btn small"><?= t('Send') ?></button>
+  <form method="post" action="/guide/svar" class="ga-no" data-none="<?= h(t('Ingen produkter funnet. Prøv et annet ord.')) ?>"><?= csrf_field() . $hidden ?>
+    <input type="hidden" name="product" value="">
+    <label for="ga-q"><?= t('Nei, jeg lette etter:') ?></label>
+    <div class="ga-pick">
+      <input id="ga-q" required maxlength="120" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ga-list"
+        placeholder="<?= h(t('Søk og velg et produkt fra listen')) ?>">
+      <div class="suggest" id="ga-list" role="listbox" hidden></div>
+    </div>
+    <button class="btn small" disabled><?= t('Send') ?></button>
   </form>
 </section>
 

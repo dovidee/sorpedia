@@ -120,7 +120,7 @@ $missing = array_intersect_key($missing, array_flip($relevant));
 
 <?php $usage = Usage::needs((int) $p['id'], $p['name']); if ($usage): ?>
 <section class="block usage">
-  <h2><?= t('Bruk og tilbehør') ?> <?= source_badge('utledet', t('Regel ut fra produkttypen. Sjekk produktteksten før du kjøper.')) ?></h2>
+  <h2><?= t('Bruk og tilbehør') ?> <?= source_badge('utledet', t('Regel ut fra produkttypen. Sjekk produktteksten før du kjøper.'), t('Ut fra produkttypen')) ?></h2>
   <p><?= h(t($usage['use'])) ?></p>
   <?php if ($usage['has'] || $usage['not']): ?>
     <h3><?= t('Du trenger også') ?></h3>
@@ -150,7 +150,7 @@ $missing = array_intersect_key($missing, array_flip($relevant));
     <h2><?= t('Spesifikasjoner') ?></h2>
     <div class="tabs" role="tablist">
       <a role="tab" href="?versjon=verifisert#spesifikasjoner" class="<?= $version === 'verifisert' ? 'on' : '' ?>"><?= t('Verifisert') ?></a>
-      <a role="tab" href="?versjon=apen#spesifikasjoner" class="<?= $version === 'apen' ? 'on' : '' ?>"><?= t('Åpen (Sørpedia)') ?></a>
+      <a role="tab" href="?versjon=apen#spesifikasjoner" class="<?= $version === 'apen' ? 'on' : '' ?>"><?= t('Åpen (alt vi vet)') ?></a>
     </div>
   </div>
   <?php if ($version === 'verifisert'): ?>
@@ -179,7 +179,7 @@ $missing = array_intersect_key($missing, array_flip($relevant));
             <td><span class="src src-ukjent" title="<?= t('Ingen kilde oppgir dette ennå') ?>"><?= t('Ukjent') ?></span></td></tr>
         <?php endforeach ?>
         <?php if ($verified): ?>
-          <tr class="new-key"><th><input name="new_label" placeholder="<?= t('Ny egenskap, f.eks. «Ladetid»') ?>"></th><td><input name="new_value" placeholder="<?= t('Verdi') ?>"> <input name="new_unit" placeholder="<?= t('Enhet') ?>" class="unit"></td><td><small class="muted"><?= t('Blir en ny rad, ingen migrering') ?></small></td></tr>
+          <tr class="new-key"><th><input name="new_label" placeholder="<?= t('Ny egenskap, f.eks. «Ladetid»') ?>"></th><td><input name="new_value" placeholder="<?= t('Verdi') ?>"> <input name="new_unit" placeholder="<?= t('Enhet') ?>" class="unit"></td><td><small class="muted"><?= t('Kommer i den verifiserte versjonen når en ansatt har godkjent den') ?></small></td></tr>
         <?php endif ?>
       </table>
       <?php if ($verified): ?>

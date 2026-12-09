@@ -117,7 +117,7 @@ $flag = $en
 <main class="wrap"><?= $content ?></main>
 <div class="compare-bar" id="compare-bar" hidden></div>
 <footer class="wrap foot">
-  <p><?= t('Sørpedia er en prototype og er ikke tilknyttet Sør-Tre AS. Spesifikasjoner merket «Utledet» eller «Kjøper» er ikke kontrollert av Sør-Tre.') ?></p>
+  <p><?= t('Sørpedia er en prototype og er ikke tilknyttet Sør-Tre AS. Spesifikasjoner merket «Tolket fra teksten» eller «Kjøper» er ikke kontrollert av Sør-Tre.') ?></p>
   <nav class="foot-links" aria-label="<?= t('Vilkår og personvern') ?>"><a href="/vilkar#vilkar"><?= t('Vilkår') ?></a><a href="/vilkar#personvern"><?= t('Personvern') ?></a></nav>
 </footer>
 <?php endif ?>
