@@ -268,6 +268,13 @@ const store = {
   }));
 })();
 
+// ---------- Demo users: click a row to log in as that user ----------
+$$('.demo-users tbody tr').forEach((tr) => tr.addEventListener('click', () => {
+  const f = $('#login-form');
+  $('input[name=email]', f).value = tr.dataset.email; $('input[name=password]', f).value = 'admin';
+  f.requestSubmit();
+}));
+
 // ---------- Compare (stored in the browser) ----------
 (() => {
   const bar = $('#compare-bar');
