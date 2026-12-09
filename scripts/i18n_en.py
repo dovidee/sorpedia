@@ -10,8 +10,8 @@ T = {
 "Trykk Tab for å fullføre det grå forslaget.": "Press Tab to complete the grey suggestion.",
 "Varene og bildene er fra sor-tre.no. Lager, kunder, anmeldelser og ordrer er laget for demoen, og du betaler ingenting.":
   "Products and images are from sor-tre.no. Stock, customers, reviews and orders are made for the demo, and you pay nothing.",
-"Sørpedia er en prototype og er ikke tilknyttet Sør-Tre AS. Spesifikasjoner merket «Utledet» eller «Kjøper» er ikke kontrollert av Sør-Tre.":
-  "Sørpedia is a prototype and is not affiliated with Sør-Tre AS. Specifications marked “Derived” or “Buyer” are not checked by Sør-Tre.",
+"Sørpedia er en prototype og er ikke tilknyttet Sør-Tre AS. Spesifikasjoner merket «Tolket fra teksten» eller «Kjøper» er ikke kontrollert av Sør-Tre.":
+  "Sørpedia is a prototype and is not affiliated with Sør-Tre AS. Specifications marked “Interpreted from the text” or “Buyer” are not checked by Sør-Tre.",
 "Forsiden": "Home", "Sammenlign": "Compare", "Send": "Send", "Avbryt": "Cancel", "Lagre": "Save", "Fjern": "Remove", "og": "and", "til": "to", "fra": "from",
 "Fra": "From", "Til": "To", "Obs": "Note", "Sum": "Total", "Ingen": "None", "Ukjent": "Unknown", "ukjent": "unknown", "Kilde": "Source",
 "Veiledning": "Guide", "Har monteringsveiledning": "Has an assembly guide", "Monteringsveiledning": "Assembly guide",
@@ -100,7 +100,7 @@ T = {
 "Bestilling, ca. {d}": "Order, about {d}", "Utsolgt": "Sold out", "{n} produkter": "{n} products", "Filtrer": "Filter", "Nullstill alle": "Clear all",
 "Pris": "Price", "Pris fra": "Price from", "Pris til": "Price to", "Oppgitt for {n} produkter": "Given for {n} products",
 "Sør-Tre har ikke dette som eget felt. Verdien er tolket fra produktteksten.": "Sør-Tre doesn't have this as a separate field. The value is read from the product text.",
-"Utledet fra produkttekst": "Derived from the product text", "Bruk filter": "Apply filter", "Sorter": "Sort",
+"Tolket fra produktteksten": "Interpreted from the product text", "Bruk filter": "Apply filter", "Sorter": "Sort",
 "Mest populære": "Most popular", "Best vurdert": "Best rated", "Laveste pris": "Lowest price", "Høyeste pris": "Highest price", "Navn": "Name",
 "Ingen produkter passer filtrene. Mange produkter mangler tall for enkelte filtre fordi Sør-Tre ikke oppgir dem.": "No products match the filters. Many products lack numbers for some filters because Sør-Tre doesn't list them.",
 "Nullstill filtre": "Clear filters", "{n} av 5": "{n} of 5",
@@ -124,14 +124,14 @@ T = {
 "Spør Søren om dette produktet": "Ask Søren about this product", "Passer sammen med": "Goes with",
 "Merket <span class=\"lvl lvl-dokumentert\">Dokumentert</span> når Sør-Tre skriver det selv, og <span class=\"lvl lvl-regelutledet\">Regel</span> når vi har en tydelig regel. Hold over merket for begrunnelsen.":
   "Marked <span class=\"lvl lvl-dokumentert\">Documented</span> when Sør-Tre says so itself, and <span class=\"lvl lvl-regelutledet\">Rule</span> when we have a clear rule. Hover the label for the reason.",
-"Last ned PDF": "Download PDF", "Spesifikasjoner": "Specifications", "Verifisert": "Verified", "Åpen (Sørpedia)": "Open (Sørpedia)",
+"Last ned PDF": "Download PDF", "Spesifikasjoner": "Specifications", "Verifisert": "Verified", "Åpen (alt vi vet)": "Open (everything we know)",
 "Bare det Sør-Tre selv oppgir, eller som en ansatt har godkjent.": "Only what Sør-Tre states itself, or what an employee has approved.",
 "Sør-Tre oppgir ingen tekniske data for dette produktet. Se den åpne versjonen.": "Sør-Tre gives no technical data for this product. See the open version.",
 "Alt vi vet, inkludert det som er tolket fra teksten og lagt inn av kjøpere. Hold over merket for å se kilden. Ser du en feil, trykk på {icon} eller høyreklikk på raden.":
   "Everything we know, including what's read from the text and added by buyers. Hover the label to see the source. See a mistake? Press {icon} or right-click the row.",
 "Høyreklikk for å melde fra om feil.": "Right-click to report a mistake.", "Meld fra om feil": "Report a mistake", "Meld fra om feil i {label}": "Report a mistake in {label}",
 "Ingen kilde oppgir dette ennå": "No source gives this yet", "Ny egenskap, f.eks. «Ladetid»": "New property, e.g. “Charging time”", "Verdi": "Value", "Enhet": "Unit",
-"Blir en ny rad, ingen migrering": "Becomes a new row, no migration", "Kilde eller kommentar": "Source or comment",
+"Kommer i den verifiserte versjonen når en ansatt har godkjent den": "Goes into the verified version once staff approve it", "Kilde eller kommentar": "Source or comment",
 "Hvor har du dette fra? F.eks. «målte selv» eller lenke til datablad": "Where is this from? E.g. “measured myself” or a link to a data sheet",
 "Lagre i åpen versjon": "Save to the open version",
 "Har du kjøpt dette produktet? Som <b>verifisert kjøper</b> (bekreftet e-post og minst ett kjøp) kan du fylle inn det som mangler.":
@@ -147,7 +147,7 @@ T = {
 # Accessory fit on the product page (feature 047)
 "{n} passer": "{n} fit", "{n} ukjent": "{n} unknown", "{n} passer ikke": "{n} don't fit", "Legg i kurv: {name}": "Add to cart: {name}", "Spør Søren: {name}": "Ask Søren: {name}",
 "Passer {acc} til {name}?": "Does {acc} fit {name}?",
-"Sør-Tre har dokumentert at disse passer, eller en regel over oppgitte verdier viser det.": "Sør-Tre has documented that these fit, or a rule over stated values shows it.",
+"Sør-Tre har dokumentert at disse passer, eller vi vurderer det ut fra produkttypen eller verdiene Sør-Tre oppgir.": "Sør-Tre has documented that these fit, or we judge it from the product type or the values Sør-Tre states.",
 "Ingen har sjekket om disse passer. Det betyr ikke at de ikke passer. Spør før du kjøper.": "Nobody has checked whether these fit. That does not mean they don't fit. Ask before you buy.",
 "Sør-Tre har dokumentert at disse ikke passer.": "Sør-Tre has documented that these don't fit.",
 "Vi kjenner ikke til tilbehør som er sjekket mot denne varen. Ukjent betyr ikke at noe ikke passer. Spør Søren eller en ansatt før du kjøper.":
@@ -266,9 +266,9 @@ T = {
   "The server also writes a technical log of the question and the answer, without session, cookie, IP address or account, to find errors in the answers. It stays on the server and is deleted after seven days.",
 # Sources and level (helpers.php)
 "Sør-Tre": "Sør-Tre", "Står i Sør-Tre sin produkttekst": "Stated in Sør-Tre's product text", "Ansatt": "Employee", "Kontrollert og godkjent av en ansatt": "Checked and approved by an employee",
-"Utledet": "Derived", "Tolket automatisk fra produktteksten, ikke kontrollert": "Read automatically from the product text, not checked",
+"Utledet": "Derived", "Tolket fra teksten": "Interpreted from the text", "Ut fra produkttypen": "From the product type", "Tolket automatisk fra produktteksten, ikke kontrollert": "Read automatically from the product text, not checked",
 "Kjøper": "Buyer", "Lagt inn av en verifisert kjøper, ikke kontrollert av Sør-Tre": "Added by a verified buyer, not checked by Sør-Tre",
-"Dokumentert": "Documented", "Regel": "Rule", "Kjøpt sammen": "Bought together",
+"Dokumentert": "Documented", "Vår vurdering": "Our assessment", "Kjøpt sammen": "Bought together",
 # Cart, checkout, order
 "{b} passer ikke til {a}.": "{b} doesn't fit {a}.", "Handlekurven er tom.": "Your cart is empty.", "På lager i butikk": "In stock in store",
 "Sendes fra nettlager": "Ships from the online warehouse", "Bestillingsvare": "Order item", "Til kassen": "Go to checkout", "Har du husket?": "Did you remember?",
@@ -276,11 +276,12 @@ T = {
 "Kjøpet gjør deg til verifisert kjøper hvis e-posten din er bekreftet.": "The purchase makes you a verified buyer if your email is confirmed.",
 "Hentes i eller sendes fra": "Picked up at or shipped from", "Betaling": "Payment", "Bekreft kjøp": "Confirm purchase", "Takk for handelen!": "Thanks for your purchase!",
 "Ordre {id}, betalt med {pay}.": "Order {id}, paid with {pay}.",
-"Du er verifisert kjøper. Gå til et produkt du har kjøpt og velg <b>Åpen (Sørpedia)</b> under spesifikasjoner for å fylle inn det som mangler, eller skriv en anmeldelse.":
-  "You're a verified buyer. Go to a product you bought and choose <b>Open (Sørpedia)</b> under specifications to fill in what's missing, or write a review.",
+"Du er verifisert kjøper. Gå til et produkt du har kjøpt og velg <b>Åpen (alt vi vet)</b> under spesifikasjoner for å fylle inn det som mangler, eller skriv en anmeldelse.":
+  "You're a verified buyer. Go to a product you bought and choose <b>Open (everything we know)</b> under specifications to fill in what's missing, or write a review.",
 # Login, registration, inbox
 "E-post": "Email", "Passord": "Password", "Ingen konto?": "No account?", "Testbrukere": "Test users",
-"Alle har passordet <code>admin</code>. Klikk for å fylle inn.": "All have the password <code>admin</code>. Click to fill in.",
+"Alle har passordet <code>admin</code>. Klikk for å logge inn.": "All have the password <code>admin</code>. Click to log in.",
+"Søk og velg et produkt fra listen": "Search and choose a product from the list", "Ingen produkter funnet. Prøv et annet ord.": "No products found. Try another word.",
 "Ingrid (kunde@) er verifisert kjøper og eier en H7R Core. Nora (ny@) har ikke bekreftet e-post. Erik (epost@) har bekreftet e-post, men har ikke handlet ennå.":
   "Ingrid (kunde@) is a verified buyer and owns an H7R Core. Nora (ny@) hasn't confirmed her email. Erik (epost@) has confirmed his email but hasn't bought anything yet.",
 "For å bli <b>verifisert kjøper</b> må du bekrefte e-posten og handle minst en gang. Da kan du fylle inn produktinfo og skrive anmeldelser. E-posten finner du under Innboks øverst på siden.":
@@ -597,22 +598,22 @@ T = {
 "Inspiserer produktene": "Inspecting the products",
 "{l} linjer, {u} enheter. Navn, pris og lager er lest fra databasen.": "{l} lines, {u} units. Name, price and stock are read from the database.",
 "Validerer spesifikasjoner": "Validating specifications",
-"{b} verdier fra Sør-Tre eller ansatt, {d} utledet eller fra kjøper, {m} mangler.": "{b} values from Sør-Tre or staff, {d} derived or from buyers, {m} missing.",
+"{b} verdier fra Sør-Tre eller ansatt, {d} tolket eller fra kjøper, {m} mangler.": "{b} values from Sør-Tre or staff, {d} interpreted or from buyers, {m} missing.",
 "Sjekker kompatibilitet": "Checking compatibility",
-"{d} dokumentert, {r} regelutledet, {u} ukjent, {i} dokumentert ikke kompatibel.": "{d} documented, {r} rule derived, {u} unknown, {i} documented not compatible.",
+"{d} dokumentert, {r} etter vår vurdering, {u} ukjent, {i} passer ikke, dokumentert.": "{d} documented, {r} by our assessment, {u} unknown, {i} do not fit, documented.",
 "Ser etter manglende informasjon": "Looking for missing information", "{m} mangler og {w} merknader.": "{m} missing and {w} notes.", "Resultat": "Result",
 "Ingen konflikter eller mangler funnet i dataene.": "No conflicts or gaps found in the data.",
 "Ingen dokumenterte konflikter, men noe mangler eller er ukjent.": "No documented conflicts, but something is missing or unknown.",
 "Minst ett par er dokumentert ikke kompatibelt.": "At least one pair is documented as not compatible.", "Oppsettet er tomt.": "The setup is empty.",
-"Regelutledet": "Rule derived", "Passer ikke": "Does not fit", "Dokumentert kompatibel": "Documented compatible", "Regelutledet kompatibel": "Rule derived compatible",
-"Dokumentert ikke kompatibel": "Documented not compatible", "Fra relasjonene i katalogen": "From the relations in the catalogue",
-"Regel over lagrede spesifikasjoner": "Rule over stored specifications", "Ingen dokumentasjon": "No documentation",
+"Passer ikke": "Does not fit", "Passer, dokumentert": "Fits, documented", "Passer etter vår vurdering": "Fits by our assessment",
+"Passer ikke, dokumentert": "Does not fit, documented", "Fra relasjonene i katalogen": "From the relations in the catalogue",
+"Vår vurdering ut fra produkttype og verdier": "Our assessment from product type and values", "Ingen dokumentasjon": "No documentation",
 "Klar": "Ready", "Mangler noe": "Something missing", "Konflikt": "Conflict", "Tomt": "Empty",
 "Legg til": "Add", "I oppsettet": "In the setup", "Totalpris": "Total price", "Vekt": "Weight", "kjent for {k} av {n}": "known for {k} of {n}",
 "Ikke oppgitt for noen": "Not stated for any", "{l} linjer, {u} enheter": "{l} lines, {u} units", "Kompatibilitet": "Compatibility",
 "Ingen par å vurdere ennå. Legg til minst to produkter.": "No pairs to assess yet. Add at least two products.",
 "Mangler og merknader": "Gaps and notes", "Ingen mangler funnet i dataene.": "No gaps found in the data.", "Beregninger": "Calculations",
-"Datagrunnlag": "Data basis", "Sør-Tre eller ansatt": "Sør-Tre or staff", "Utledet eller kjøper": "Derived or buyer", "Mangler": "Missing",
+"Datagrunnlag": "Data basis", "Sør-Tre eller ansatt": "Sør-Tre or staff", "Tolket eller fra kjøper": "Interpreted or from buyers", "Mangler": "Missing",
 "Valgt produkt": "Selected product", "Ingen spesifikasjoner lagret.": "No specifications stored.", "Testkjøring": "Test run",
 "Testkjøringen leser bare data fra katalogen. Den er ingen fysisk test, og den gjetter ikke ukjente verdier.": "The test run only reads data from the catalogue. It is not a physical test, and it does not guess unknown values.",
 "Last ned rapport": "Download report", "Dra produkter hit, eller velg et eksempel over.": "Drag products here, or pick an example above.",
@@ -867,7 +868,7 @@ T = {
 "Arbeidsbenken": "The workbench",
 "Oppsettet i 3D, en rad per type. Dra for å snu, klikk et produkt for å velge det.": "The setup in 3D, one row per type. Drag to turn, click a product to select it.",
 "Sjekken": "The check",
-"Totalpris, vekt når den er kjent, hva som mangler, og hvert par med status: dokumentert, regelutledet, ukjent eller passer ikke, alltid med grunnen.": "Total price, weight when known, what is missing, and every pair with a status: documented, rule based, unknown or does not fit, always with the reason.",
+"Totalpris, vekt når den er kjent, hva som mangler, og hvert par med status: dokumentert, vår vurdering, ukjent eller passer ikke, alltid med grunnen.": "Total price, weight when known, what is missing, and every pair with a status: documented, our assessment, unknown or does not fit, always with the reason.",
 "Fjern et produkt": "Remove a product",
 "Velg et produkt på benken eller i panelet og trykk Fjern. Delete-tasten virker også.": "Select a product on the bench or in the panel and press Remove. The Delete key works too.",
 "Angre og historikk": "Undo and history",

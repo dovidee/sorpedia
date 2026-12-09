@@ -62,8 +62,7 @@ function route(string $method, string $pattern): ?array
 // ---------- Home page ----------
 if (route('GET', '/') !== null) {
     $products = (int) db()->query('SELECT COUNT(*) FROM products')->fetchColumn();
-    render('home', ['popular' => Catalog::cards(Catalog::popular(8)), 'products' => $products,
-        'compare' => array_map(fn($t) => Catalog::compareKeys($t, 4, 3), array_combine(array_keys(Catalog::THEMES), array_keys(Catalog::THEMES)))], 'Sørpedia');
+    render('home', ['popular' => Catalog::cards(Catalog::popular(8)), 'products' => $products], 'Sørpedia');
     exit;
 }
 
@@ -419,23 +418,18 @@ if (route('GET', '/guide') !== null) {
 if (route('POST', '/guide/svar') !== null) {
     check_csrf();
     $a = Guide::answers(is_array($_POST['a'] ?? null) ? $_POST['a'] : []);
-    // Free text: the guide learns from the best search hit in the theme, and the customer sees the search results for what they wrote
-    $wanted = trim(mb_substr((string) ($_POST['wanted'] ?? ''), 0, 120));
-    if ($wanted !== '') {
-        $theme = array_map('intval', Catalog::themeIds($a['oppgave'] ?? ''));
-        $hit = current(array_intersect(Search::run($wanted)['ids'], $theme));
-        // Recorded also without a hit: an unmet need is what product opportunities are built from
-        track('guide_feedback', ['product' => $hit && Guide::learn($a, (int) $hit) ? (int) $hit : null, 'wanted' => $wanted] + $a);
-        flash('Takk! Guiden lærer av svaret ditt.');
-        redirect('/sok?' . http_build_query(['q' => $wanted]));
-    }
+    // The product comes from the "Ja" buttons or the suggestion list; an unknown id goes back to the guide. The guide learns only from products in the task.
     $pid = (int) ($_POST['product'] ?? 0);
-    if (!Guide::learn($a, $pid)) {
+    $st = db()->prepare('SELECT slug FROM products WHERE id = ?');
+    $st->execute([$pid]);
+    $slug = $st->fetchColumn();
+    if ($slug === false) {
         redirect('/guide?' . http_build_query($a));
     }
+    Guide::learn($a, $pid);
     track('guide_feedback', ['product' => $pid] + $a);
     flash('Takk! Guiden lærer av svaret ditt.');
-    redirect('/produkt/' . (string) db()->query('SELECT slug FROM products WHERE id = ' . $pid)->fetchColumn());
+    redirect('/produkt/' . (string) $slug);
 }
 
 // ---------- Cart ----------

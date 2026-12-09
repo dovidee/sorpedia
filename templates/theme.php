@@ -52,7 +52,7 @@ $anyOn = $f['pris_min'] !== '' || $f['pris_max'] !== '' || $f['lager'] || array_
           <label class="check"><input type="checkbox" name="v[<?= h($k) ?>][]" value="<?= h($v['value_text']) ?>" <?= $checked ? 'checked' : '' ?>>
             <?= hc(I18n::value($v['value_text'])) ?> <small>(<?= $v['n'] ?>)</small></label>
         <?php endforeach ?>
-        <?php if ($fc['values'][0]['derived'] ?? false): ?><small class="muted" title="<?= t('Sør-Tre har ikke dette som eget felt. Verdien er tolket fra produktteksten.') ?>"><?= t('Utledet fra produkttekst') ?></small><?php endif ?>
+        <?php if ($fc['values'][0]['derived'] ?? false): ?><small class="muted" title="<?= t('Sør-Tre har ikke dette som eget felt. Verdien er tolket fra produktteksten.') ?>"><?= t('Tolket fra produktteksten') ?></small><?php endif ?>
       <?php endif ?>
       </div>
     </details>

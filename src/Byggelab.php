@@ -856,9 +856,9 @@ final class Byggelab
             ['title' => t('Inspiserer produktene'), 'state' => 'ok',
                 'text' => t('{l} linjer, {u} enheter. Navn, pris og lager er lest fra databasen.', ['l' => $t['lines'], 'u' => $t['units']])],
             ['title' => t('Validerer spesifikasjoner'), 'state' => $v['mangler'] ? 'obs' : 'ok',
-                'text' => t('{b} verdier fra Sør-Tre eller ansatt, {d} utledet eller fra kjøper, {m} mangler.', ['b' => $v['bekreftet'], 'd' => $v['utledet'], 'm' => $v['mangler']])],
+                'text' => t('{b} verdier fra Sør-Tre eller ansatt, {d} tolket eller fra kjøper, {m} mangler.', ['b' => $v['bekreftet'], 'd' => $v['utledet'], 'm' => $v['mangler']])],
             ['title' => t('Sjekker kompatibilitet'), 'state' => $c['ikke'] ? 'feil' : ($c['ukjent'] ? 'obs' : 'ok'),
-                'text' => t('{d} dokumentert, {r} regelutledet, {u} ukjent, {i} dokumentert ikke kompatibel.', ['d' => $c['dokumentert'], 'r' => $c['regel'], 'u' => $c['ukjent'], 'i' => $c['ikke']])],
+                'text' => t('{d} dokumentert, {r} etter vår vurdering, {u} ukjent, {i} passer ikke, dokumentert.', ['d' => $c['dokumentert'], 'r' => $c['regel'], 'u' => $c['ukjent'], 'i' => $c['ikke']])],
             ['title' => t('Ser etter manglende informasjon'), 'state' => $r['missing'] || $r['warnings'] ? 'obs' : 'ok',
                 'text' => t('{m} mangler og {w} merknader.', ['m' => count($r['missing']), 'w' => count($r['warnings'])])],
         ];

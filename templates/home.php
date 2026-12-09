@@ -1,4 +1,4 @@
-<?php /** @var array $popular @var int $products @var array $compare */ ?>
+<?php /** @var array $popular @var int $products */ ?>
 <?php // Full width banner: the saw photo, then the text. The photo crossfades slowly to the cut ?>
 <section class="banner hero" data-saw>
   <figure class="banner-photo" aria-hidden="true">
@@ -15,8 +15,7 @@
   <h2><?= t('Hva skal du gjøre?') ?></h2>
   <ul class="theme-index">
     <?php foreach (Guide::QUESTIONS['oppgave'][1] as $k => $label): ?>
-      <li data-tema="<?= h($k) ?>"><a href="/tema/<?= $k ?>"><span class="tile-icon"><?= icon(Icons::THEMES[$k]) ?></span><span class="txt"><b><?= h(t($label)) ?></b><span><?= h(theme_desc($k)) ?></span>
-        <?php if ($compare[$k]): ?><small class="keys"><?= h(implode(', ', array_map(fn($r) => I18n::spec($r['key'], $r['label']), $compare[$k]))) ?></small><?php endif ?></span><?= icon('arrow-right', 'go') ?></a></li>
+      <li data-tema="<?= h($k) ?>"><a href="/tema/<?= $k ?>"><span class="tile-icon"><?= icon(Icons::THEMES[$k]) ?></span><span class="txt"><b><?= h(t($label)) ?></b><span><?= h(theme_desc($k)) ?></span></span><?= icon('arrow-right', 'go') ?></a></li>
     <?php endforeach ?>
   </ul>
 </section>

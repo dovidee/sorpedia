@@ -228,6 +228,10 @@ $show = fn(array $r, float $x) => match ($r['fmt']) {
   <ol class="ph-left">
     <?php foreach (Presentation::REMAINING as [$what, $why]): ?><li><b><?= h($what) ?></b><span><?= h($why) ?></span></li><?php endforeach ?>
   </ol>
+  <h3 class="ph-h3">Videre arbeid</h3>
+  <ol class="ph-left">
+    <?php foreach (Presentation::NEXT as [$what, $now, $open]): ?><li><b><?= h($what) ?><?= $open ? ' <span class="ph-st st-gjenstar">Avklares</span>' : '' ?></b><span><?= h($now) ?></span></li><?php endforeach ?>
+  </ol>
 </section>
 
 <section class="ph-sec" id="sporsmal" aria-labelledby="h-sporsmal">

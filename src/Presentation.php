@@ -10,7 +10,7 @@ declare(strict_types=1);
 final class Presentation
 {
     /** Results of the last full run of the gates, written down when they were run (specs/032 verification). */
-    public const GATES = ['date' => '2026-11-22', 'tests' => 230, 'evals' => 131, 'phpstan' => 3];
+    public const GATES = ['date' => '2026-12-09', 'tests' => 239, 'evals' => 131, 'phpstan' => 3];
 
     /**
      * Søren before and after feature 034, from the saved run of evals/retrieval.php (both implementations, same questions,
@@ -191,6 +191,19 @@ final class Presentation
         ['E-post', 'E-post går til en demo-innboks i appen, ikke til en ekte e-posttjeneste.'],
         ['Drift og overvåking', 'Kjører lokalt i Docker. Hosting, overvåking og varsling er ikke satt opp.'],
         ['Ruter på kartet', 'Ruten følger hovedveiene mellom byer og ferjekaier, med rett linje mellom knutepunktene. Den er et anslag langs riktige veier, ikke veigeometri.'],
+    ];
+
+    /**
+     * Next steps after the demo: what to test, what to simplify and what has to be clarified with Sør-Tre. Each row: the step,
+     * where it stands now and whether it is open (needs answers from Sør-Tre before it can be done).
+     */
+    public const NEXT = [
+        ['Test med kunder og ansatte', 'Brukertesten viste at deltakerne fant produktet, men ikke riktig lader og batteri. Tilbehør på produktsiden er laget for det; neste test er med kunder i butikk og ansatte i kundeservice.', false],
+        ['Prioriter funksjonene', 'Kjernen er produktsiden: kilde på hver verdi og tilbehør som passer. Byggelab, Søren og Kontrolltårnet bygger på de samme dataene og prioriteres etter hva testene viser.', false],
+        ['Enklere for mindre tekniske brukere', 'Merkene er skrevet om til vanlige ord: «Tolket fra teksten», «Vår vurdering» og «Åpen (alt vi vet)». Forsiden viser ikke lenger lister med spesifikasjonsnavn, og skjemaet for nye egenskaper sier hva som skjer videre.', false],
+        ['Kvalitetssikring av produktdata', 'I dag: hver verdi har kilde, kjøpere skriver i den åpne versjonen og en ansatt fletter. Må avklares: hvem hos Sør-Tre som godkjenner, og hvor mye tid det tar for alle produktene.', true],
+        ['Hva løsningen koster', 'Må avklares: drift, et skjermkort for Søren og tiden ansatte bruker på godkjenning. Vi har ingen tall fra Sør-Tre ennå.', true],
+        ['Om den blir lønnsom', 'Må avklares med Sør-Tres egne tall: salg av tilbehør, returer for pakkekjøp og henvendelser til kundeservice før og etter.', true],
     ];
 
     /** Likely questions and where the answer is in the hub. */

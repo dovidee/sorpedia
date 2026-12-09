@@ -123,6 +123,42 @@ const store = {
   document.addEventListener('click', (e) => { if (!e.target.closest('.search')) close(); });
 })();
 
+// ---------- Guide: "Nei, jeg lette etter" takes only an existing product, chosen from the same suggestions as the search ----------
+(() => {
+  const form = $('.ga-no');
+  if (!form) return;
+  const q = $('#ga-q', form), box = $('#ga-list', form), id = $('input[name=product]', form), send = $('button.btn', form);
+  let timer, ctrl, idx = -1;
+  const close = () => { box.hidden = true; q.setAttribute('aria-expanded', 'false'); idx = -1; };
+  const choose = (a) => { id.value = a.dataset.id; q.value = a.dataset.name; send.disabled = false; close(); send.focus(); };
+  q.addEventListener('input', () => {
+    id.value = ''; send.disabled = true;
+    clearTimeout(timer);
+    if (q.value.trim().length < 2) return close();
+    timer = setTimeout(async () => {
+      ctrl?.abort(); ctrl = new AbortController();
+      const r = await fetch('/api/suggest?q=' + encodeURIComponent(q.value), { signal: ctrl.signal }).then((r) => r.json()).catch(() => null);
+      if (!r) return;
+      box.innerHTML = r.products.length
+        ? r.products.map((p) => `<a href="${p.url}" role="option" data-id="${+p.id}" data-name="${esc(p.name)}">${p.img ? `<img src="${p.img}" alt="">` : ''}<span>${esc(p.name)}</span><span class="sp">${esc(p.price)}</span></a>`).join('')
+        : `<div class="hint">${esc(form.dataset.none)}</div>`;
+      box.hidden = false; q.setAttribute('aria-expanded', 'true'); idx = -1;
+    }, 150);
+  });
+  box.addEventListener('click', (e) => { const a = e.target.closest('a[data-id]'); if (a) { e.preventDefault(); choose(a); } });
+  q.addEventListener('keydown', (e) => {
+    const links = $$('a[data-id]', box);
+    if (e.key === 'Escape') return close();
+    if (box.hidden || !links.length) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      idx = (idx + (e.key === 'ArrowDown' ? 1 : -1) + links.length) % links.length;
+      links.forEach((l, i) => l.classList.toggle('on', i === idx));
+    } else if (e.key === 'Enter' && idx >= 0) { e.preventDefault(); choose(links[idx]); }
+  });
+  document.addEventListener('click', (e) => { if (!e.target.closest('.ga-pick')) close(); });
+})();
+
 // ---------- Image gallery: click to zoom in, click again to zoom out ----------
 (() => {
   const img = $('#main-img');
@@ -231,11 +267,6 @@ const store = {
     if (steps.includes(li)) play(li, true);
   }));
 })();
-
-// ---------- Demo users: click to fill in ----------
-$$('.demo-users tr').forEach((tr) => tr.addEventListener('click', () => {
-  $('input[name=email]').value = tr.dataset.email; $('input[name=password]').value = 'admin'; $('input[name=password]').focus();
-}));
 
 // ---------- Compare (stored in the browser) ----------
 (() => {

@@ -9,7 +9,7 @@
   <section id="vilkar" aria-labelledby="h-vilkar">
     <h2 id="h-vilkar"><?= t('Vilkår for bruk') ?></h2>
     <p><?= t('Du må ha konto for å handle, bidra i den åpne versjonen og skrive anmeldelser. Du godtar vilkårene når du oppretter kontoen.') ?></p>
-    <p><?= t('Pris, lager og produktnavn kommer fra butikkens database. Spesifikasjoner merket «Utledet» eller «Kjøper» er ikke kontrollert av Sør-Tre, og veiledningene er demoveiledninger. Følg alltid produsentens anvisning.') ?></p>
+    <p><?= t('Pris, lager og produktnavn kommer fra butikkens database. Spesifikasjoner merket «Tolket fra teksten» eller «Kjøper» er ikke kontrollert av Sør-Tre, og veiledningene er demoveiledninger. Følg alltid produsentens anvisning.') ?></p>
     <p><?= t('Bidrag og anmeldelser skal være saklige og gjelde varen. Ansatte kan avvise eller fjerne innhold som ikke er det.') ?></p>
     <p><?= t('Søren er en produktveileder, ikke en fagperson. Svarene hans er veiledning og kan være feil, så sjekk tall som er viktige for sikkerheten på varen før bruk.') ?></p>
   </section>

@@ -128,9 +128,10 @@
 .ph-legend { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-4); margin: 0 0 var(--space-6); }
 .ph-legend dd { margin: 6px 0 0; color: var(--muted); }
 .ph-left { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: var(--space-4) var(--space-6); }
-.ph-left li { display: grid; gap: 4px; padding-top: var(--space-3); border-top: 2px solid var(--no); }
+.ph-left li { display: grid; align-content: start; gap: 4px; padding-top: var(--space-3); border-top: 2px solid var(--no); }
 .ph-left b { font: 700 19px var(--font-ui); }
-.ph-left span { color: var(--muted); }
+.ph-left > li > span { color: var(--muted); }
+.ph-left b .ph-st { margin-left: 6px; vertical-align: 2px; }
 
 /* 7 Questions */
 .ph-qa { margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: var(--space-5) var(--space-7); }
