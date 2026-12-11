@@ -1,0 +1,8 @@
+{
+  "sandbox": {
+    "enabled": true,
+    "failIfUnavailable": true,
+    "allowUnsandboxedCommands": false,
+    "filesystem": {"denyWrite": ["@STATE_ROOT@", "@SOURCE_DIR@"]}
+  }
+}

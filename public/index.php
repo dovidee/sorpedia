@@ -1456,10 +1456,9 @@ if (route('POST', '/api/chat') !== null) {
     }
     // Greetings, thanks, «hvem er du» and filler: a fixed reply from PHP, no model, no catalogue lookup (feature 042)
     $t0 = microtime(true);
-    // Only the functional fixed replies stay fixed (a human, stop, the store, the weather, arithmetic). Greetings, thanks,
-    // questions about Søren, jokes and small talk go to the model, so Søren answers what was actually said.
+    // Every kind in the intent gate gets its fixed reply (feature 044): the model writes no customer text (feature 041)
     $quick = QuickReply::match($q);
-    if ($quick && in_array($quick['route'], ['menneske', 'stopp', 'butikk', 'forhold', 'forhold_ansatt', 'regning'], true)) {
+    if ($quick) {
         sse('token', $quick['text']);
         if ($quick['route'] === 'menneske') {
             sse('handoff', true); // the panel opens the same customer service request as «Snakk med et menneske»
@@ -1525,32 +1524,24 @@ if (route('POST', '/api/chat') !== null) {
     $u = Understand::read($q);
     // Allowlist: the catalogue answers only when there is a clear shopping reason. The cart or orders; looking for a kind of
     // product the customer named; or a question about a product the customer named or points at («denne», «den», «dette»).
-    // Everything else is conversation: the model answers in Søren's voice, with the page only as background.
+    // Everything else is conversation: a fixed reply from PHP that asks what the customer needs, with no products (feature 041).
     $named = array_filter($found['why'] ?? [], fn($w) => array_intersect_key($w['signals'] ?? [], array_flip(['sku', 'model', 'exact_name'])));
     $points = (bool) preg_match('/\b(denne|dette|den|disse|det her|this|it)\b/iu', $q);
+    // A product type is only kept when the customer wrote it and the catalogue has it (Understand::validate), so it counts
+    // whatever intent the model guessed
     $shopping = in_array($u['intent'], ['handlekurv', 'ordre'], true)
-        || ($u['intent'] === 'finn_produkt' && $u['type'] !== null)
+        || $u['type'] !== null
         || ($u['intent'] === 'om_produktet' && ($named || $points));
     if (!$shopping) {
-        $onPage = $points ? array_values(array_filter($ids, fn($id) => isset($found['why'][$id]['signals']['page']))) : [];
-        // Asking for products without naming a type («hva bør jeg ha med på grilltur»): the catalogue's matches are his facts,
-        // so he suggests real products instead of inventing them
-        // Products the message's own words found (not only the page or earlier answers) count too, whatever intent the model
-        // guessed; they are stored with the answer, so «hvor finner jeg de produktene?» can point back to them
-        $matched = array_values(array_filter($ids, fn($id) => array_diff(array_keys($found['why'][$id]['signals'] ?? []), ['page', 'history'])));
-        $wants = $u['intent'] === 'finn_produkt' || $matched;
-        if ($wants) {
-            $onPage = array_slice($u['intent'] === 'finn_produkt' ? $ids : $matched, 0, 8);
+        $spoken = ShopAnswer::conversation();
+        sse('products', []);
+        sse('token', $spoken);
+        if ($page['kind'] !== 'guide') {
+            sse('guide', ['url' => '/guide', 'label' => t('Start produktguiden')]);
         }
-        sse('products', $wants ? $cards($onPage) : []);
-        [$ok, $spoken] = Chat::answer($messages, $points || $wants ? $page : ['text' => ''] + $page, $onPage, 'sse', 'rask', '', '', false);
-        if (!$ok || trim($spoken) === '') {
-            $spoken = t('Beklager, nå hang jeg meg opp. Kan du si det en gang til?');
-            sse('token', $spoken);
-        }
-        Trace::add('answer', ['by' => $ok ? 'modell' : 'server', 'kind' => 'samtale', 'ids' => $onPage, 'text' => $spoken]);
-        ChatHistory::record($conv, $owner, $q, $spoken, true, $onPage);
-        track('chat', ['product' => $page['product'], 'page' => $page['kind'], 'llm' => $ok, 'found' => 0, 'intent' => 'samtale', 'lang' => Chat::$lang]);
+        Trace::add('answer', ['by' => 'server', 'kind' => 'samtale', 'ids' => [], 'text' => $spoken]);
+        ChatHistory::record($conv, $owner, $q, $spoken, true, []);
+        track('chat', ['product' => $page['product'], 'page' => $page['kind'], 'llm' => $u['source'] === 'modell', 'found' => 0, 'intent' => 'samtale', 'lang' => Chat::$lang]);
         sse('done', true);
         exit;
     }
@@ -1563,24 +1554,11 @@ if (route('POST', '/api/chat') !== null) {
         // Søren to the guide: only when the customer wants help choosing and has not said what they need
         sse('guide', ['url' => '/guide', 'label' => t('Start produktguiden')]);
     }
-    // Søren talks: apart from the cart and orders, the model writes the reply in his own words. The server's answer and the
-    // products' database facts are its facts, and Chat::answer checks every sentence against them (prices, stock and product
-    // references). If the model fails or is too slow, the server's answer is shown as it is.
-    $by = 'server';
-    if (!in_array($r['kind'], ['handlekurv', 'ordre'], true)) {
-        $draft = "Svaret fra katalogen (fakta du skal bygge på; forklar det med egne ord, varmt og konkret, og knytt det til det kunden spør om):\n" . $answer;
-        [$ok, $spoken] = Chat::answer($messages, $page, $r['ids'] ?: $ids, 'sse', 'rask', trim($draft . "\n\n" . ($intent['facts'] ?? '')), '', false);
-        if ($ok && trim($spoken) !== '') {
-            $answer = $spoken;
-            $by = 'modell';
-        }
-    }
-    if ($by === 'server') {
-        sse('token', ProductRef::resolve($answer)); // stored with references, shown with today's price
-    }
-    Trace::add('answer', ['by' => $by, 'kind' => $r['kind'], 'ids' => $r['ids'], 'text' => $answer, 'shown' => ProductRef::resolve($answer)]);
+    // The server's answer is shown as it is: the model wrote none of it (feature 041)
+    sse('token', ProductRef::resolve($answer)); // stored with references, shown with today's price
+    Trace::add('answer', ['by' => 'server', 'kind' => $r['kind'], 'ids' => $r['ids'], 'text' => $answer, 'shown' => ProductRef::resolve($answer)]);
     ChatHistory::record($conv, $owner, $q, trim($notSold . "\n\n" . $answer), true, $r['ids'] ?: $ids);
-    track('chat', ['product' => $page['product'], 'page' => $page['kind'], 'llm' => $by === 'modell' || $u['source'] === 'modell', 'found' => count($r['ids']),
+    track('chat', ['product' => $page['product'], 'page' => $page['kind'], 'llm' => $u['source'] === 'modell', 'found' => count($r['ids']),
         'intent' => $r['kind'], 'lang' => Chat::$lang]);
     sse('done', true);
     exit;

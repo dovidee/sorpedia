@@ -150,8 +150,21 @@ final class ShopAnswer
         $name = (string) db()->query('SELECT name FROM products WHERE id = ' . $id)->fetchColumn();
         $out = [self::voice('om', '') . "\n" . self::line($id, [], 6)];
         $rule = Usage::rule(mb_strtolower($name));
+        $extra = [];
         if ($rule !== null) {
             $out[] = t('Om typen (utledet fra produkttypen, ikke oppgitt av Sør-Tre):') . ' ' . t($rule[0]);
+            // What else the type needs, the same rule as «Bruk og tilbehør» on the product page (feature 047)
+            $needs = Usage::needs($id, mb_strtolower($name));
+            // The products for the needs are shown as cards only when the customer asks what else is needed
+            $asks = (bool) preg_match('/\b(trenger|i tillegg|behøver|need|else)\b/u', mb_strtolower($q));
+            foreach ($needs['has'] ?? [] as $h) {
+                $extra = $asks ? array_merge($extra, array_map(fn($c) => (int) $c['id'], $h['cards'])) : $extra;
+                $out[] = t('Du trenger i tillegg {need} (utledet av regel). Sør-Tre har {list}.', ['need' => t($h['text']),
+                    'list' => implode(' ' . t('og') . ' ', array_map(fn($c) => FactAnswer::name((int) $c['id'], [$id, (int) $c['id']]) . ' (' . ProductRef::price((int) $c['id']) . ')', $h['cards']))]);
+            }
+            foreach ($needs['not'] ?? [] as $n) {
+                $out[] = t('Du trenger i tillegg {need} (utledet av regel). Det finnes ikke i katalogen her.', ['need' => t($n)]);
+            }
         }
         $specs = Catalog::specs($id);
         if (preg_match('/øyeskrue|krok|sjakkel|kjetting|stropp|tau\b|wire|løft|karabin/u', mb_strtolower($name))
@@ -176,7 +189,7 @@ final class ShopAnswer
             $out[] = t('Det finnes en veiledning for denne varen, se kortet under.');
         }
         $out[] = t('Spør gjerne om pris, lager, en bestemt egenskap eller hva som passer til den.');
-        return self::done(implode("\n\n", $out), [$id], 'om_produktet');
+        return self::done(implode("\n\n", $out), [$id, ...$extra], 'om_produktet');
     }
 
     /** One product: name, price, stock, and the verified values of the keys that decide for its type. */
@@ -331,6 +344,15 @@ final class ShopAnswer
     }
 
     /** A question back when nothing in the question names a product or a product type. */
+    /** A message that is neither a product question nor one of the fixed kinds: what Søren helps with, and the way to a person. */
+    public static function conversation(): string
+    {
+        $themes = array_map(fn($t) => t($t[0]), Catalog::THEMES);
+        return t('Jeg hjelper deg med varene hos Sør-Tre: å finne riktig vare, hva som passer sammen, pris og lager. Andre temaer kan jeg ikke svare på.')
+            . ' ' . t('Hva skal du bygge eller fikse? Sør-Tre har blant annet {list}.', ['list' => implode(', ', $themes)])
+            . ' ' . t('Vil du heller snakke med en ansatt, skriv «snakk med et menneske».');
+    }
+
     private static function clarify(): string
     {
         $themes = array_map(fn($t) => t($t[0]), Catalog::THEMES);
