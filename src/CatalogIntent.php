@@ -75,7 +75,7 @@ final class CatalogIntent
     /** The question without question words, small words and follow-up words («passer», «forslagene», «forskjellen»), so what is left names the product. */
     private static function strip(string $q): string
     {
-        $q = trim((string) preg_replace('/\b(hva|hvem|er|den|det|de|dem|kan|jeg|vil|ha|kjøpe|selger|hvilke|hvilken|hvilket|produkter|produktene|varer|har|med|som|finnes|dere|du|vis|meg|what|which|products?|items?|have|has|with|do|you|show|me|the|are|is|there|any|og|and|i|in|på|en|et|a|an|of|for|til|alle|all|sine|deres|your|anbefal\w*|recommend\w*|egner\w*|suggest\w*|passer|passe|forslag\w*|alternativ\w*|forskjell\w*|disse|hvorfor|sammenlign\w*|fortell|forklar|beskriv|tenke|bør|kort|difference|why|these|those|compare\w*)\b/iu', ' ', $q));
+        $q = trim((string) preg_replace('/\b(hva|hvem|er|den|det|de|dem|kan|jeg|vil|ha|kjøpe|selger|hvilke|hvilken|hvilket|produkter|produktene|varer|har|med|som|finnes|dere|du|vis|meg|what|which|products?|items?|have|has|with|do|you|show|me|the|are|is|there|any|og|and|i|in|på|en|et|a|an|of|for|til|alle|all|sine|deres|your|anbefal\w*|recommend\w*|egner\w*|suggest\w*|passer|passe|ikke|not|forslag\w*|alternativ\w*|forskjell\w*|disse|hvorfor|sammenlign\w*|fortell|forklar|beskriv|tenke|bør|kort|difference|why|these|those|compare\w*)\b/iu', ' ', $q));
         return trim((string) preg_replace('/[^\p{L}\d ]+/u', ' ', $q));
     }
 
@@ -132,7 +132,16 @@ final class CatalogIntent
                 return $f;
             }
         }
-        return $found[0] ?? null;
+        // A word the usage rules don't know names a type only as a whole word in a name: «kniv» in «Kniv Mora»,
+        // not «montering» in «Rekkemontering» or «Monteringshanske», nor «farge» in «2 farger LED»
+        foreach ($found as $f) {
+            $head = '/(?<![\p{L}\d])' . preg_quote($f[1], '/') . 'e?(?![\p{L}\d])/iu';
+            $ids = array_values(array_filter($f[0], fn($id) => preg_match($head, (string) db()->query('SELECT name FROM products WHERE id = ' . (int) $id)->fetchColumn())));
+            if ($ids) {
+                return [$ids, $f[1]];
+            }
+        }
+        return null;
     }
 
     private static function manuals(?array $within, ?string $scope): array

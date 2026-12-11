@@ -34,6 +34,7 @@ final class FactAnswer
     /** Question words for a specification, and the specification keys that answer them. An empty list: never in the catalogue. */
     private const SPECS = [
         'vekt' => ['/\b(veier|vekt|vekten|tung|weigh\w*|weight)\b/u', ['vekt_g'], '/(?i:vekt)\w*\s*:?\s*(\d[\d.,]*\s*(?:gram|kg|g))(?!\p{Ll})/u'],
+        'farge' => ['/\b(farge|fargen|farga|colou?r)\b/u', ['farge', 'x_farge'], null],
         'lysstyrke' => ['/\b(lysstyrke\w*|lumen|lyssterk\w*|lysest|sterkest|kraftigst|brightness|bright\w*)\b/u', ['lysstyrke_lm'], '/(\d[\d .,]*\s*(?:lumen|Lumen|lm))(?!\p{Ll})/u'],
         'vanntett' => ['/\b(vanntett\w*|tåler vann|tåler regn|ip-?klasse|ip\d\d|waterproof|water)\b/u', ['ip_klasse'], '/\b(ip\s?\d{2}|ipx\d)\b/iu'],
         'batteri' => ['/\b(hvilket batteri|hva slags batteri|batteritype|batteriet|battery)\b/u', ['batteri'], null],

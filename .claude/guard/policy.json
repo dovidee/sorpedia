@@ -1,6 +1,23 @@
 {
-  "version": 1,
+  "version": 2,
   "state_root": "~/.local/state/claude-guard",
+  "lease": {"max_hours": 24, "idle_minutes": 480},
+  "workstream": {"max_hours": 24, "idle_minutes": 240},
+  "read_only_agents": ["report-critic", "design-critic", "guard-auditor", "impeccable-finish-reviewer"],
+  "secrets": ["~/.ssh", "~/.ssh/**", "~/.aws/**", "~/.gnupg/**", "~/.netrc", "~/.claude/.credentials.json",
+              "~/.config/gh/hosts.yml", "**/.env", "**/.env.local", "**/.env.production"],
+  "ask_commands": {
+    "database": [
+      "^(mysql|mariadb|psql|sqlite3|php|python3?|node)\\b.*(?i:\\b(drop\\s+(table|database|schema|index|view)|truncate(\\s+table)?\\s+\\w|delete\\s+from|alter\\s+table)\\b)",
+      "\\b(migrate:(fresh|reset|rollback|refresh)|db:wipe|doctrine:(schema|database):drop)\\b"
+    ],
+    "external": [
+      "^(scp|sftp|ftp|ssh)\\b",
+      "^rsync\\b.*\\s[\\w.@-]+:\\S*",
+      "^curl\\b.*\\s(-T|--upload-file|-F|--form|-d\\s*@|--data(-binary)?\\s+@)",
+      "^(docker\\s+push|kubectl\\s+(apply|delete|rollout|scale)|helm\\s+(install|upgrade|uninstall)|terraform\\s+(apply|destroy)|vercel|netlify\\s+deploy|fly\\s+deploy)\\b"
+    ]
+  },
   "settings_file": "/etc/claude-code/managed-settings.json",
   "max_verification_attempts": 2,
   "max_stop_blocks": 1,

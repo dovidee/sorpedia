@@ -16,8 +16,8 @@ final class QuickReply
     /** The whole normalized message and the kind of reply. */
     private const EXACT = [
         'hi' => 'hilsen', 'hei' => 'hilsen', 'hello' => 'hilsen', 'hallo' => 'hilsen', 'hey' => 'hilsen', 'yo' => 'hilsen',
-        'god morgen' => 'hilsen', 'god dag' => 'hilsen', 'god kveld' => 'hilsen',
-        'takk' => 'takk', 'tusen takk' => 'takk', 'ok' => 'takk', 'greit' => 'takk', 'thanks' => 'takk', 'thank you' => 'takk',
+        'god morgen' => 'hilsen', 'god dag' => 'hilsen', 'god kveld' => 'hilsen', 'hei søren' => 'hilsen', 'hallo søren' => 'hilsen', 'hi søren' => 'hilsen',
+        'takk' => 'takk', 'tusen takk' => 'takk', 'takk for hjelpen' => 'takk', 'takk for det' => 'takk', 'takk skal du ha' => 'takk', 'ok' => 'takk', 'greit' => 'takk', 'thanks' => 'takk', 'thank you' => 'takk',
         'hvem er du' => 'hvem', 'hva er du' => 'hvem', 'who are you' => 'hvem', 'er du en robot' => 'hvem', 'er du ekte' => 'hvem', 'er du ai' => 'hvem',
         'hva kan du' => 'hjelp', 'hvordan fungerer dette' => 'hjelp', 'what can you do' => 'hjelp', 'hjelp' => 'hjelp',
         'hvordan går det' => 'form', 'hvordan har du det' => 'form', 'går det bra' => 'form', 'how are you' => 'form', 'skjer' => 'form', 'hva skjer' => 'form',
@@ -32,7 +32,7 @@ final class QuickReply
         'menneske' => '/^(menneske|kundeservice|ansatt|medarbeider|support)$|\b(snakke|prate|chatte|kontakte?|få hjelp|hjelp fra|vil ha|få)\b.{0,20}\b(et |en |noen )?(menneske\w*|person\w*|ansatt\w*|medarbeider\w*|kundeservice|ekte folk)\b|\bsnakke med noen\b|\b(talk|speak|chat)\b.*\b(human|person|agent|someone)\b/u',
         'stopp' => '/^(slutt|stopp|stop|avbryt|glem det|nevermind|never mind)$/u',
         'personlighet' => '/\b(har du|er du)\b.{0,12}\b(personlighet|humor|morsom|følelser|sjel)\b|\bdo you have (a )?(personality|humou?r)\b/u',
-        'uhoflig' => '/\bdu (er|e)\b.{0,20}\b(feit|tjukk|dum|teit|stygg|idiot|ubrukelig|dårlig|kjip|rar|treg|kjedelig|stupid|useless)\b|\bdu suger\b|\byou (suck|are (stupid|useless|dumb))\b/u',
+        'uhoflig' => '/\bdu (er|e)\b.{0,20}\b(feit|tjukk|dum|teit|stygg|idiot|ubrukelig|dårlig|kjip|rar|treg|kjedelig|stupid|useless)\b|\bdu suger\b|\byou (suck|are (stupid|useless|dumb))\b|\b(elendig|dårlig|kjip|teit|dum)\w* (vits|spøk)\b|\b(bad|terrible|lame) joke\b/u',
         'butikk' => '/\b(hvor|adresse\w*|åpningstid\w*|åpent|åpen|åpner|stenger|ligger|finner jeg)\b.*\b(butikk\w*|sør-?tre\w*|sortre|dere)\b|\b(where|opening hours)\b.*\b(store|shop)\b|^(adresse|åpningstider)$/u',
         'vits' => '/\b(vits\w*|joke|morsom\w*|si noe gøy|få meg til å le)\b/u',
     ];
@@ -68,7 +68,8 @@ final class QuickReply
                     break;
                 }
             }
-            if ($kind === null && preg_match(self::CONDITIONS, $n)) {
+            // «Passer jakken til fergetur?» is a fit question about a product, not about the ferries
+            if ($kind === null && preg_match(self::CONDITIONS, $n) && !preg_match('/\b(passer|passe|fit|fits)\b/u', $n)) {
                 // Staff see conditions in the Control Tower; customers are never shown an internal address
                 $kind = ($staff ?? has_role('ansatt', 'support', 'admin')) ? 'forhold_ansatt' : 'forhold';
             }
