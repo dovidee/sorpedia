@@ -1,4 +1,10 @@
 ![sorpedia](images/sorpedia-full.png)
+
+![UiA IS-219 Finalist](https://img.shields.io/badge/%E2%AD%90_UiA_IS--219-Finalist-gold?style=for-the-badge)
+
+> **Finalist, IS-219 Digitalization and Service Design (UiA, November 2026). Jury: E-Waves Network.**
+>
+> *"A well-crafted demo based on customer research. The solution helps different users find the right product information and stood out as an upgrade over the current website. The jury noted that security was considered."*
 # Sørpedia
 
 The helpful person in the hardware store aisle, now online. Sørpedia is a demo web store for Sør-Tre, a Norwegian hardware store, where every product page explains itself and the mascot Søren answers questions about products and projects.
